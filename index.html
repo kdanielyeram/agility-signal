@@ -42,7 +42,7 @@ button:disabled{opacity:.35;cursor:default}
 .stage .prog{position:absolute;left:0;bottom:0;height:8px;background:var(--hot);transition:width .2s linear}
 .sig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;width:100%;height:100%}
 .sig svg{height:min(58vh,52vw);width:auto}
-.sig .lab{font-size:clamp(48px,9vh,110px);line-height:1}
+.sig .lab{font-size:clamp(44px,9vh,110px);line-height:1.05;text-align:center;word-break:keep-all;padding:0 2vw}
 .sig .sub{font-size:clamp(18px,2.6vh,28px);color:var(--mute);font-weight:700}
 .idle{max-width:760px;padding:20px;color:var(--mute);font-size:clamp(16px,2.1vh,20px)}
 .idle b{color:var(--ink)}
@@ -97,6 +97,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
     <div class="grp" id="g-rest"><span>쉬기</span></div>
     <div class="grp" id="g-sets"><span>세트</span></div>
     <div class="grp" id="g-dirs"><span>신호</span></div>
+    <div class="grp" id="g-kicks"><span>발차기</span></div>
     <div class="ctl"><button class="go" id="stepGo">시작</button><button id="stepStop" disabled>멈춤</button></div>
   </div>
   <div class="stage" id="stepStage"></div>
@@ -135,11 +136,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const DEF={mode:'step',sound:true,voice:true,
-  step:{gap:1.1,work:15,rest:15,sets:4,dirs:['F','B','L','R'],stop:true,kick:false},
+  step:{gap:1.1,work:15,rest:15,sets:4,dirs:['F','B','L','R'],stop:true,kicks:[]},
   color:{cols:['R','Y','G','B'],count:1,wait:'mid',next:8,rounds:8,trick:false},
   lines:{n:4,runners:4,names:['1줄','2줄','3줄','4줄','5줄','6줄']}};
 const ST=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('signal1'))||{}}catch(e){}
-  const o={...DEF,...s};for(const k of['step','color','lines'])o[k]={...DEF[k],...(s[k]||{})};o.color.cols=o.color.cols.filter(k=>['R','Y','G','B'].includes(k));if(o.color.cols.length<2)o.color.cols=['R','Y','G','B'];return o})();
+  const o={...DEF,...s};for(const k of['step','color','lines'])o[k]={...DEF[k],...(s[k]||{})};if(o.step.kick===true&&!o.step.kicks.length)o.step.kicks=['DL'];delete o.step.kick;o.step.kicks=o.step.kicks.filter(k=>['DL','FD','NF','NB','NR'].includes(k));o.color.cols=o.color.cols.filter(k=>['R','Y','G','B'].includes(k));if(o.color.cols.length<2)o.color.cols=['R','Y','G','B'];return o})();
 const save=()=>{try{localStorage.setItem('signal1',JSON.stringify(ST))}catch(e){}};
 
 /* 소리 */
@@ -174,29 +175,35 @@ function phase(stage,end,total){clearInterval(ticker);const tl=stage.querySelect
 
 /* ───── 방향 스텝 ───── */
 const DIR={F:{lab:'앞으로',col:'#22a35a',rot:0,f:660},B:{lab:'뒤로',col:'#e3342f',rot:180,f:520},L:{lab:'왼쪽',col:'#1f6fe0',rot:-90,f:780},R:{lab:'오른쪽',col:'#ffcf33',rot:90,f:880},
-  S:{lab:'멈춤!',col:'#ffffff',f:300},K:{lab:'앞차기!',col:'#f47c1c',f:990}};
+  S:{lab:'멈춤!',col:'#ffffff',f:300},
+  DL:{lab:'돌려차기!',say:'돌려차기',col:'#f47c1c',f:990,k:1},FD:{lab:'빠른발 돌려차기!',say:'빠른발 돌려차기',col:'#ff6fae',f:1100,k:1},
+  NF:{lab:'앞발 내려차기!',say:'앞발 내려차기',col:'#b98cff',f:1180,k:2},NB:{lab:'뒷발 내려차기!',say:'뒷발 내려차기',col:'#8fd3ff',f:1250,k:2},NR:{lab:'러너 내려차기!',say:'러너 내려차기',col:'#7be0a6',f:1320,k:2}};
 const arrow=(c,r)=>`<svg viewBox="0 0 200 200" aria-hidden="true"><g transform="rotate(${r} 100 100)"><path d="M100 14 L176 100 H128 V186 H72 V100 H24 Z" fill="${c}" stroke="#000" stroke-opacity=".25" stroke-width="4" stroke-linejoin="round"/></g></svg>`;
 const hand=`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="86" fill="none" stroke="#fff" stroke-width="16"/><rect x="40" y="88" width="120" height="24" rx="8" fill="#fff"/></svg>`;
-const kick=`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M30 170 L80 110 L60 60 M80 110 L170 80" stroke="#f47c1c" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="58" cy="38" r="20" fill="#f47c1c"/></svg>`;
+/* 돌려차기: 옆으로 휘어 들어가는 화살표 · 내려차기: 위에서 아래로 찍는 화살표 */
+const kickRound=c=>`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M40 150 Q40 50 150 60" stroke="${c}" stroke-width="22" stroke-linecap="round" fill="none"/><path d="M128 28 L182 62 L132 98 Z" fill="${c}"/><circle cx="40" cy="168" r="14" fill="${c}"/></svg>`;
+const kickDown=c=>`<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 20 V128" stroke="${c}" stroke-width="24" stroke-linecap="round"/><path d="M52 112 L100 178 L148 112 Z" fill="${c}"/><rect x="40" y="184" width="120" height="10" rx="5" fill="${c}" opacity=".5"/></svg>`;
 function drawStepOpts(){const s=ST.step;
   chips('#g-gap',[[1.6,'느림'],[1.1,'보통'],[0.75,'빠름']],v=>s.gap===v,v=>s.gap=v);
   chips('#g-work',[[10,'10초'],[15,'15초'],[20,'20초'],[30,'30초']],v=>s.work===v,v=>s.work=v);
   chips('#g-rest',[[10,'10초'],[15,'15초'],[20,'20초'],[30,'30초']],v=>s.rest===v,v=>s.rest=v);
   chips('#g-sets',[[3,'3'],[4,'4'],[5,'5'],[6,'6']],v=>s.sets===v,v=>s.sets=v);
-  chips('#g-dirs',[['F','앞'],['B','뒤'],['L','왼'],['R','오른'],['S','멈춤 함정'],['K','앞차기']],
-    v=>v==='S'?s.stop:v==='K'?s.kick:s.dirs.includes(v),
-    v=>{if(v==='S')s.stop=!s.stop;else if(v==='K')s.kick=!s.kick;else if(s.dirs.includes(v)){if(s.dirs.length>1)s.dirs=s.dirs.filter(x=>x!==v)}else s.dirs.push(v)})}
-function idleStep(){$('#stepStage').innerHTML=`<div class="idle"><h2>방향 스텝</h2>겨루기 자세로 서서 화면의 화살표 방향으로 <b>한 번 스텝</b>하고 바로 겨루기 자세로 돌아와요.<br><b>멈춤</b>(✋)이 나오면 움직이면 안 돼요. <b>앞차기</b>가 나오면 제자리 앞차기 1번.<br>화면 속 왼쪽 = 아이들이 보는 왼쪽이에요.</div>`}
+  chips('#g-dirs',[['F','앞'],['B','뒤'],['L','왼'],['R','오른'],['S','멈춤 함정']],
+    v=>v==='S'?s.stop:s.dirs.includes(v),
+    v=>{if(v==='S')s.stop=!s.stop;else if(s.dirs.includes(v)){if(s.dirs.length>1)s.dirs=s.dirs.filter(x=>x!==v)}else s.dirs.push(v)});
+  chips('#g-kicks',[['DL','돌려차기'],['FD','빠른발 돌려차기'],['NF','앞발 내려차기'],['NB','뒷발 내려차기'],['NR','러너 내려차기']],
+    v=>s.kicks.includes(v),v=>{s.kicks=s.kicks.includes(v)?s.kicks.filter(x=>x!==v):[...s.kicks,v]})}
+function idleStep(){$('#stepStage').innerHTML=`<div class="idle"><h2>방향 스텝</h2>겨루기 자세로 서서 화면의 화살표 방향으로 <b>한 번 스텝</b>하고 바로 겨루기 자세로 돌아와요.<br><b>멈춤</b>(✋)이 나오면 움직이면 안 돼요. <b>발차기</b>가 나오면 그 발차기를 1번 차고 바로 겨루기 자세(발차기는 설정에서 골라요).<br>화면 속 왼쪽 = 아이들이 보는 왼쪽이에요.</div>`}
 function showStep(d,set,sets){const D=DIR[d],st=$('#stepStage');
-  st.querySelector('.sig').innerHTML=(d==='S'?hand:d==='K'?kick:arrow(D.col,D.rot))+`<div class="big lab" style="color:${D.col}">${D.lab}</div>`;beep(D.f);say(D.lab)}
+  st.querySelector('.sig').innerHTML=(d==='S'?hand:D.k===1?kickRound(D.col):D.k===2?kickDown(D.col):arrow(D.col,D.rot))+`<div class="big lab" style="color:${D.col}">${D.lab}</div>`;beep(D.f);say(D.say||D.lab)}
 async function runStep(){const t=++token,s=ST.step,st=$('#stepStage');$('#stepGo').disabled=true;$('#stepStop').disabled=false;
-  const pool=()=>{const p=[...s.dirs];const r=Math.random();if(s.stop&&r<.14)return'S';if(s.kick&&r>.86)return'K';return pick(p)};
+  const pool=()=>{const p=[...s.dirs];const r=Math.random();if(s.stop&&r<.14)return'S';if(s.kicks.length&&r>.80)return pick(s.kicks);return pick(p)};
   st.innerHTML=`<div class="sig"><div class="big lab">준비</div></div><span class="big tleft"></span>`;
   for(const n of[3,2,1]){if(t!==token)return;st.querySelector('.sig').innerHTML=`<div class="big lab" style="font-size:min(40vh,30vw)">${n}</div><div class="sub">겨루기 자세!</div>`;beep(440);await sleep(1000)}
   for(let set=1;set<=s.sets;set++){if(t!==token)return;
     st.innerHTML=`<span class="info">${set} / ${s.sets}세트</span><span class="big tleft"></span><div class="sig"></div><i class="prog"></i>`;
     const end=Date.now()+s.work*1000;phase(st,end,s.work*1000);let last='';
-    while(Date.now()<end){if(t!==token)return;let d=pool();if(d===last&&s.dirs.length>1)d=pool();last=d;showStep(d,set,s.sets);await sleep(s.gap*1000*(d==='S'?1.3:1))}
+    while(Date.now()<end){if(t!==token)return;let d=pool();if(d===last&&s.dirs.length>1)d=pool();last=d;showStep(d,set,s.sets);await sleep(s.gap*1000*(d==='S'?1.3:DIR[d].k?1.8:1))}
     if(t!==token)return;beep(330,.5);
     if(set<s.sets){st.innerHTML=`<span class="info">${set} / ${s.sets}세트 끝</span><span class="big tleft"></span><div class="sig"><div class="big lab">쉬어요</div><div class="sub">다음 세트 준비</div></div><i class="prog"></i>`;say('쉬어요');
       const e2=Date.now()+s.rest*1000;phase(st,e2,s.rest*1000);while(Date.now()<e2){if(t!==token)return;const left=e2-Date.now();if(left<3200&&left>2800)beep(440);await sleep(200)}}}
