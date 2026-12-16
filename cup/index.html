@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#21403a">
+<meta name="mobile-web-app-capable" content="yes">
+<title>점보 컵 기억력 게임</title>
+<meta name="claude:search" content="스택스 컵의 색 순서를 몇 초 보여 준 뒤 가리고, 두 팀이 실제 컵으로 같은 순서를 맞히는 기억력 게임 진행판이에요. 컵 색과 개수를 직접 정하고, 일렬·두 줄·피라미드·원형·지그재그·탑 배치를 고르거나 매번 랜덤으로 바꿀 수 있어요. 한 번 나온 문제는 다시 나오지 않고 남은 경우의 수를 보여 줘요. 체육관 TV나 태블릿에 띄우는 큰 화면용이에요.">
+<style>
+/* VOICE: 체육관 바닥에서 아이들이 멀리서도 읽는 진행판. 크고 단순하게.
+   IDEA: 실제 점보 스택스 컵이 화면 속 매트 위에 엎어져 놓인 모습.
+   PICTURE: 엎어 놓은 컵(SVG)이 고른 배치로 놓이고, 가려지면 회색 컵에 물음표.
+   COLOUR and TYPE: 컵 색이 주인공, 바탕은 짙은 매트 녹청. Black Han Sans 숫자 + Gothic A1 본문.
+   LAYOUT: 설정 한 줄 → 접히는 컵 설정 → 두 팀 판 나란히(좁으면 위아래). */
+:root{color-scheme:light dark;--bg:light-dark(#e7ecea,#16211f);--mat:light-dark(#2f5a52,#21403a);--panel:light-dark(#ffffff,#1d2b28);--ink:light-dark(#15201e,#eef3f1);--mute:light-dark(#566461,#9fb0ab);--line:light-dark(#c9d3d0,#2f403c);--hid:#7d8a87;--red:#e3342f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Gothic A1","Apple SD Gothic Neo",sans-serif;overflow-x:clip}
+h1,.big{font-family:"Black Han Sans","Gothic A1",sans-serif;font-weight:400}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:14px max(3vw,14px)}
+h1{margin:0;font-size:clamp(24px,3vw,34px);line-height:1.05;margin-right:auto}
+.opt{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.opt>span{font-size:14px;color:var(--mute)}
+button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:700}
+button:focus-visible,summary:focus-visible{outline:3px solid #1f6fe0;outline-offset:2px}
+button.on,button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.ok{background:#1d8a4e;border-color:#1d8a4e;color:#fff}
+button.no{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.35;cursor:default}
+.mini{min-height:38px;padding:4px 12px;font-size:15px}
+details{margin:0 max(3vw,14px) 14px;background:var(--panel);border:2px solid var(--line);border-radius:14px}
+summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style:none;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary .sum{font-weight:400;color:var(--mute);font-size:15px}
+.set{padding:0 16px 16px;display:grid;gap:14px}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.ci{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.sw{width:22px;height:22px;border-radius:6px;flex:none;border:1px solid rgba(0,0,0,.25)}
+.ci b{margin-right:auto;font-size:15px;white-space:nowrap}
+.ci .n{width:26px;text-align:center;font-family:"Black Han Sans",sans-serif;font-size:20px}
+.ci button{min-height:36px;width:36px;padding:0}
+.stat{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font-size:15px}
+.stat .warn{color:var(--red);font-weight:700}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px;padding:0 max(3vw,14px) 12px}
+.team{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;align-items:center;gap:12px}
+.top h2{margin:0;font-size:24px;margin-right:auto}
+.score{font-size:clamp(44px,6vw,72px);line-height:1}
+.board{position:relative;background:var(--mat);border-radius:14px;flex:1 1 auto;min-height:150px;overflow:hidden}
+.stage{position:absolute;left:0;top:50%;width:100%;padding:0 12px;display:flex;justify-content:center;transform-origin:50% 50%}
+.lname{position:absolute;left:12px;top:8px;color:#fff;opacity:.75;font-size:14px;font-weight:700}
+.grid{display:grid;gap:clamp(4px,1vw,12px);width:100%;max-width:680px}
+.rows{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;max-width:520px}
+.rows .lv{display:flex;justify-content:center;gap:clamp(4px,1vw,10px);width:100%}
+.zig{display:flex;gap:clamp(4px,1vw,10px);width:100%;max-width:680px;padding-bottom:8%}
+.zig>svg:nth-child(even){transform:translateY(45%)}
+.circ{position:relative;width:min(100%,380px);aspect-ratio:1}
+.circ>svg{position:absolute;transform:translate(-50%,-50%)}
+.tower{display:flex;flex-direction:column-reverse;align-items:center;width:110px}
+.tower>svg{width:100%}.tower>svg+svg{margin-bottom:-74%}
+svg.cup{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 4px rgba(0,0,0,.28))}
+.flip svg.cup{animation:pop .35s ease-out}
+@keyframes pop{from{opacity:.3;scale:.9}}
+@media(prefers-reduced-motion:reduce){.flip svg.cup{animation:none}}
+.count{position:absolute;right:14px;top:6px;color:#fff;font-size:clamp(40px,6vw,64px);text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.msg{text-align:center;font-weight:700;font-size:18px;min-height:27px}
+.msg.good{color:#1d8a4e}.msg.bad{color:var(--red)}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.acts button{min-height:56px;font-size:18px}
+.acts .wide{grid-column:1/-1}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+main.fit{grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),var(--rowh))}
+.team{min-height:0}
+.compact.team{padding:10px;gap:7px;border-radius:14px}
+.compact .top h2{font-size:19px}.compact .score{font-size:40px}
+.compact button{min-height:40px;padding:6px 10px;font-size:15px}.compact .mini{min-height:34px}
+.compact .msg{font-size:15px;min-height:22px}.compact .meta{font-size:12px}
+.compact .count{font-size:44px}.compact .chip .score{font-size:32px}.compact .chip b{font-size:15px}
+.tiny .meta{display:none}.tiny .board{min-height:80px}.tiny .msg{font-size:14px;min-height:20px}.tiny .top h2{font-size:17px}.tiny .score{font-size:32px}
+.tset{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tset>span:first-child{font-size:14px;color:var(--mute);margin-right:4px}
+.ti{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px}
+.ti input{font:inherit;font-weight:700;width:6.5em;border:0;background:transparent;color:var(--ink);padding:6px 2px}
+.ti input:focus-visible{outline:2px solid #1f6fe0;border-radius:4px}
+.ti button{min-height:36px;width:36px;padding:0}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.duelhead{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:4px 6px 4px 10px;flex:1 1 150px}
+.chip b{margin-right:auto;font-size:18px}
+.chip .score{font-size:clamp(34px,4vw,48px)}
+.team{border-top-width:6px}
+footer{padding:0 max(3vw,14px) 10px;color:var(--mute);font-size:14px}
+kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;700&display=swap">
+</head>
+<body>
+<header>
+  <h1>점보 컵 기억력 게임</h1>
+  <div class="opt" id="optTime"><span>보는 시간</span></div>
+  <div class="opt" id="optMode"><span>방식</span></div>
+  <button id="fs" class="mini">전체 화면</button>
+</header>
+<details id="setBox">
+  <summary>팀·컵·배치 설정 <span class="sum" id="sum"></span></summary>
+  <div class="set">
+    <div class="tset" id="teams"></div>
+    <div class="opt" id="optCols"><span>한 줄에 팀</span></div>
+    <div class="opt" id="optLay"><span>배치</span></div>
+    <div class="colors" id="colors"></div>
+    <div class="stat" id="stat"></div>
+  </div>
+</details>
+<main id="main"></main>
+<footer>틀리면 순서가 새로 섞여요 · 한 번 나온 문제(배치+순서)는 다시 나오지 않아요 · <span id="keys"></span></footer>
+<script>
+{
+// 도장에 있는 점보 스택스 컵 3색만
+const PAL=[['R','빨강','#e3342f'],['B','파랑','#1f6fe0'],['Y','노랑','#f6c21c']];
+const HEX=Object.fromEntries(PAL.map(p=>[p[0],p[2]])),NAME=Object.fromEntries(PAL.map(p=>[p[0],p[1]]));
+const LAYS=[['row','일렬'],['two','두 줄'],['pyr','피라미드'],['circ','원형'],['zig','지그재그'],['tower','탑 쌓기']];
+const LNAME=Object.fromEntries(LAYS);
+const MAXN=12;
+const S={time:5,lay:'row',mode:'each',counts:{Y:2,B:2,R:2},teams:[{id:1,name:'1팀'},{id:2,name:'2팀'}],cols:'auto'};
+const MAXT=8,KEYS=['qw','op','as','kl','zx','nm','er','ui'],TCOL=['#f6c21c','#1f6fe0','#e3342f','#22a35a','#f47c1c','#8b4fd6','#f06aa8','#38b6e8'];
+const SC={};const tcol=t=>TCOL[S.teams.indexOf(t)%TCOL.length];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+Object.assign(S,store.get('cupgame2',{}));
+S.counts=Object.fromEntries(['R','B','Y'].map(k=>[k,Math.min(6,Math.max(0,+(S.counts||{})[k]||0))]));if(Object.values(S.counts).filter(v=>v>0).length<2)S.counts={R:2,B:2,Y:2};
+const save=()=>store.set('cupgame2',S);
+if(!Array.isArray(S.teams)||!S.teams.length)S.teams=[{id:1,name:'1팀'},{id:2,name:'2팀'}];
+const total=()=>Object.values(S.counts).reduce((a,b)=>a+b,0);
+const used=()=>Object.values(S.counts).filter(v=>v>0).length;
+const bag=()=>PAL.flatMap(([k])=>Array(S.counts[k]||0).fill(k));
+const fact=n=>n<2?1:n*fact(n-1);
+const combos=()=>Object.values(S.counts).reduce((a,v)=>a/fact(v),fact(total()));
+const lays=()=>S.lay==='rand'?LAYS.map(l=>l[0]):[S.lay];
+const cfgKey=()=>'cupused:'+PAL.map(([k])=>k+(S.counts[k]||0)).join('');
+let seen=new Set(store.get(cfgKey(),[]));
+const keep=()=>store.set(cfgKey(),[...seen].slice(-20000));
+const capacity=()=>combos()*lays().length;
+const left=()=>{const ls=lays();let n=0;for(const k of seen)if(ls.includes(k.split('|')[0]))n++;return Math.max(0,capacity()-n)};
+const valid=()=>total()>=2&&total()<=MAXN&&used()>=2;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function allPatterns(){const out=[],c={...S.counts},n=total(),cur=[];(function go(){if(cur.length===n){out.push(cur.join(''));return}for(const k in c)if(c[k]>0){c[k]--;cur.push(k);go();cur.pop();c[k]++}})();return out}
+function nextProblem(){let reset=false;if(left()<=0){const ls=lays();for(const k of[...seen])if(ls.includes(k.split('|')[0]))seen.delete(k);reset=true}
+const ls=lays();let pick=null;
+for(let t=0;t<5000&&!pick;t++){const l=ls[Math.floor(Math.random()*ls.length)],p=shuffle(bag()).join('');if(!seen.has(l+'|'+p))pick=[l,p]}
+if(!pick){const free=[];for(const l of ls)for(const p of allPatterns())if(!seen.has(l+'|'+p))free.push([l,p]);pick=free[Math.floor(Math.random()*free.length)]}
+seen.add(pick.join('|'));keep();return{lay:pick[0],p:pick[1].split(''),reset}}
+function cup(c,hid,n,style=''){const f=hid?'var(--hid)':HEX[c],light=!hid&&(c==='W'||c==='Y');const id='g'+Math.random().toString(36).slice(2,8);const tc=light?'#333':'#fff';
+return `<svg class="cup" style="${style}" viewBox="0 0 100 120" role="img" aria-label="${hid?n+'번 가려짐':n+'번 '+NAME[c]}"><defs><linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs><path d="M28 8h44l18 98H10z" fill="${f}"/><path d="M28 8h44l18 98H10z" fill="url(#${id})"/><rect x="25" y="4" width="50" height="9" rx="4" fill="${f}"/><rect x="6" y="102" width="88" height="12" rx="5" fill="${f}"/><rect x="6" y="102" width="88" height="12" rx="5" fill="#000" opacity=".18"/>${hid?'<text x="50" y="72" text-anchor="middle" font-size="44" font-family="Black Han Sans,sans-serif" fill="#fff">?</text>':''}<text x="50" y="${hid?96:90}" text-anchor="middle" font-size="16" font-weight="700" fill="${tc}" opacity=".9">${n}</text></svg>`}
+function pyrRows(n){const r=[];let k=1;while(k*(k+1)/2<n)k++;let s=0;for(let w=k;w>0&&s<n;w--){const t=Math.min(w,n-s);r.push(t);s+=t}return r}
+function layout(lay,p,hid){const n=p.length,C=(i,st)=>cup(p[i],hid,i+1,st);
+if(lay==='row')return `<div class="grid" style="grid-template-columns:repeat(${n},minmax(0,1fr));max-width:${Math.min(680,n*110)}px">${p.map((c,i)=>C(i)).join('')}</div>`;
+if(lay==='two'){const m=Math.ceil(n/2);return `<div class="grid" style="grid-template-columns:repeat(${m},minmax(0,1fr));max-width:${Math.min(560,m*110)}px">${p.map((c,i)=>C(i)).join('')}</div>`}
+if(lay==='pyr'){const rows=pyrRows(n),base=rows[0];let s=0;const lv=rows.map(w=>{const ids=[...Array(w).keys()].map(j=>s+j);s+=w;return ids});
+return `<div class="rows" style="max-width:${Math.min(560,base*120)}px">${lv.reverse().map(l=>`<div class="lv">${l.map(i=>C(i,`width:${96/base}%`)).join('')}</div>`).join('')}</div>`}
+if(lay==='circ'){const w=Math.min(24,180/n);return `<div class="circ">${p.map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return C(i,`width:${w}%;left:${50+38*Math.cos(a)}%;top:${50+38*Math.sin(a)}%`)}).join('')}</div>`}
+if(lay==='zig')return `<div class="zig" style="max-width:${Math.min(680,n*110)}px">${p.map((c,i)=>C(i,'flex:1')).join('')}</div>`;
+return `<div class="tower" style="width:${Math.max(64,120-n*5)}px">${p.map((c,i)=>C(i)).join('')}</div>`}
+const opts=[['optTime','time',[[3,'3초'],[5,'5초'],[7,'7초'],[10,'10초'],[15,'15초']]],['optMode','mode',[['each','팀별 문제'],['duel','같은 문제 대결']]],['optLay','lay',[...LAYS,['rand','매번 랜덤']]],['optCols','cols',[['auto','자동'],[1,'1'],[2,'2'],[3,'3'],[4,'4']]]];
+function drawOpts(){for(const[id,k,list]of opts){const box=document.getElementById(id);box.querySelectorAll('button').forEach(b=>b.remove());for(const[v,t]of list){const b=document.createElement('button');b.className='mini'+(S[k]===v?' on':'');b.textContent=t;b.onclick=()=>{S[k]=v;save();drawOpts();if(k==='time')return;if(k==='cols'){fitMain();return}if(k==='lay')drawSet();build()};box.append(b)}}}
+function drawTeams(){const box=document.getElementById('teams');
+box.innerHTML=`<span>팀 ${S.teams.length}개</span>`+S.teams.map((t,i)=>`<div class="ti"><span class="dot" style="background:${tcol(t)}"></span><input value="${t.name.replace(/"/g,'&quot;')}" maxlength="10" data-tid="${t.id}" aria-label="${i+1}번째 팀 이름"><button data-tdel="${t.id}" aria-label="${t.name} 빼기" ${S.teams.length<=1?'disabled':''}>×</button></div>`).join('')+`<button class="mini" id="tadd" ${S.teams.length>=MAXT?'disabled':''}>+ 팀 추가</button><button class="mini" id="tzero">점수 모두 0으로</button>`;
+box.querySelectorAll('input[data-tid]').forEach(inp=>inp.oninput=()=>{const t=S.teams.find(x=>x.id==inp.dataset.tid);t.name=inp.value.trim()||(S.teams.indexOf(t)+1)+'팀';save();boards.forEach(b=>render(b));sumText();keysText()});
+box.querySelectorAll('[data-tdel]').forEach(btn=>btn.onclick=()=>{if(S.teams.length<=1)return;const id=+btn.dataset.tdel;S.teams=S.teams.filter(t=>t.id!==id);delete SC[id];save();drawTeams();sumText();build()});
+document.getElementById('tadd').onclick=()=>{if(S.teams.length>=MAXT)return;const id=Math.max(0,...S.teams.map(t=>t.id))+1;let n=1;while(S.teams.some(t=>t.name===n+'팀'))n++;S.teams.push({id,name:n+'팀'});save();drawTeams();sumText();build()};
+document.getElementById('tzero').onclick=()=>{for(const k in SC)SC[k]=0;boards.forEach(b=>render(b))}}
+function sumText(){document.getElementById('sum').textContent=S.teams.length+'팀 · '+PAL.filter(([k])=>S.counts[k]).map(([k,nm])=>nm+' '+S.counts[k]).join(' · ')+' · '+(S.lay==='rand'?'배치 매번 랜덤':LNAME[S.lay])}
+function keysText(){const list=S.mode==='each'?S.teams.map((t,i)=>[t.name,KEYS[i]]):[['같은 문제',KEYS[0]]];document.getElementById('keys').innerHTML='단축키: '+list.map(([n,k])=>`${n} <kbd>${k[0].toUpperCase()}</kbd> 시작 <kbd>${k[1].toUpperCase()}</kbd> 정답`).join(' · ')}
+function drawSet(){document.getElementById('colors').innerHTML=PAL.map(([k,nm,hx])=>`<div class="ci"><span class="sw" style="background:${hx}"></span><b>${nm}</b><button data-c="${k}" data-d="-1" aria-label="${nm} 하나 빼기">−</button><span class="n">${S.counts[k]||0}</span><button data-c="${k}" data-d="1" aria-label="${nm} 하나 더하기">+</button></div>`).join('');
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=b.dataset.c,d=+b.dataset.d,v=(S.counts[k]||0)+d;if(v<0||v>6||(d>0&&total()>=MAXN))return;S.counts[k]=v;save();seen=new Set(store.get(cfgKey(),[]));drawSet();build()});
+const ok=valid(),cap=ok?capacity():0;
+document.getElementById('stat').innerHTML=`<span>총 <b>${total()}</b>개 (최대 ${MAXN})</span>${ok?`<span>경우의 수 <b>${cap.toLocaleString()}</b></span><span>남은 새 문제 <b>${left().toLocaleString()}</b></span>`:`<span class="warn">2가지 색 이상, 컵 2–${MAXN}개로 맞춰 주세요</span>`}<button class="mini" id="clr">나온 문제 기록 지우기</button>`;
+document.getElementById('clr').onclick=()=>{seen=new Set();keep();drawSet();boards.forEach(b=>render(b))};
+sumText()}
+let boards=[];
+function makeBoard(t,keys){return{t,keys,round:0,miss:0,prob:null,state:'idle',left:0,timer:null,won:new Set(),msg:'시작을 누르면 컵 순서가 나와요',cls:''}}
+function build(){boards.forEach(b=>clearInterval(b.timer));
+if(S.mode==='each'){boards=S.teams.map((t,i)=>makeBoard(t,KEYS[i]))}else{boards=[makeBoard(null,KEYS[0])];boards.duel=true}
+const m=document.getElementById('main');
+m.innerHTML=boards.map((b,i)=>`<section class="team" id="t${i}" style="border-top-color:${b.t?tcol(b.t):'var(--line)'}"></section>`).join('');fitMain();keysText()}
+function start(b){if(!valid()){b.msg='컵 설정을 먼저 맞춰 주세요';b.cls='bad';render(b);return}
+clearInterval(b.timer);b.won=new Set();b.prob=nextProblem();b.state='show';b.left=S.time;b.round++;b.msg=b.prob.reset?'모든 경우를 다 써서 기록을 처음부터 다시 셌어요':'잘 보고 외워요!';b.cls='';render(b,true);drawSet();
+b.timer=setInterval(()=>{b.left--;if(b.left<=0){clearInterval(b.timer);b.state='hide';b.msg='컵을 똑같이 놓아요. 다 놓으면 정답 확인'}render(b)},1000)}
+function reveal(b){if(b.state!=='hide')return;b.state='check';b.msg='맞았나요?';render(b,true)}
+function result(b,ok){if(ok){SC[b.t.id]=(SC[b.t.id]||0)+1;b.msg='성공! 다음 문제는 새로 섞어요';b.cls='good';b.state='idle';render(b)}
+else{b.miss++;b.msg=boards.duel?'모두 실패. 새 문제로 바뀌어요':'틀렸어요. 새 문제로 바뀌어요';b.cls='bad';b.state='wait';render(b);setTimeout(()=>start(b),1200)}}
+function duelWin(b,id){if(b.state!=='check'||b.won.has(id))return;b.won.add(id);SC[id]=(SC[id]||0)+1;render(b)}
+function duelNext(b){const names=S.teams.filter(t=>b.won.has(t.id)).map(t=>t.name).join(', ');b.msg=names+' 성공! 다음 문제는 새로 섞어요';b.cls='good';b.state='idle';render(b)}
+function render(b,flip){const i=boards.indexOf(b),el=document.getElementById('t'+i);if(!el)return;
+const hid=b.state==='hide'||!b.prob,pr=b.prob||{lay:S.lay==='rand'?'row':S.lay,p:valid()?bag():['Y','B']};
+const esc=x=>x.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const head=boards.duel?`<div class="duelhead">${S.teams.map(t=>`<div class="chip" style="border-color:${tcol(t)}"><b>${esc(t.name)}</b><button class="mini" data-a="minus:${t.id}" aria-label="${esc(t.name)} 점수 1 빼기">−1</button><span class="big score">${SC[t.id]||0}</span></div>`).join('')}</div>`
+:`<div class="top"><span class="dot" style="background:${tcol(b.t)}"></span><h2>${esc(b.t.name)}</h2><button class="mini" data-a="minus:${b.t.id}" aria-label="${esc(b.t.name)} 점수 1 빼기">−1</button><span class="big score" aria-live="polite">${SC[b.t.id]||0}</span></div>`;
+const acts=b.state==='check'?(boards.duel?S.teams.map(t=>`<button class="ok" data-a="win:${t.id}" ${b.won.has(t.id)?'disabled':''}>${esc(t.name)} 성공${b.won.has(t.id)?' ✓':''}</button>`).join('')+(b.won.size?`<button class="go" data-a="next">다음으로</button>`:`<button class="no" data-a="fail">모두 실패 · 새 문제</button>`):`<button class="ok" data-a="ok">성공</button><button class="no" data-a="fail">실패 · 새 문제</button>`)
+:`<button class="go" data-a="start" ${b.state==='show'||b.state==='wait'?'disabled':''}>${b.round?'다음 문제':'시작'}</button><button data-a="reveal" ${b.state!=='hide'?'disabled':''}>정답 확인</button>`;
+el.innerHTML=`${head}<div class="board${flip?' flip':''}"><span class="lname">${LNAME[pr.lay]}</span><div class="stage">${layout(pr.lay,pr.p,hid)}</div>${b.state==='show'?`<div class="count big">${b.left}</div>`:''}</div><div class="msg ${b.cls}" aria-live="polite">${b.msg}</div><div class="acts">${acts}</div><div class="meta"><span>${b.round}번째 문제 · 실패 ${b.miss}번</span><span>남은 새 문제 ${valid()?left().toLocaleString():'-'}</span></div>`;
+el.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>act(b,x.dataset.a));fitStage(el)}
+function fitStage(el){const bd=el.querySelector('.board'),st=el.querySelector('.stage');if(!bd||!st)return;
+st.style.transform='translateY(-50%)';const inner=st.firstElementChild;const aw0=bd.clientWidth,h=st.offsetHeight,w=inner?inner.offsetWidth+24:aw0;
+const ah=bd.clientHeight-34,aw=bd.clientWidth;const sc=Math.max(.2,Math.min(ah/h,aw/w,1.8));st.style.transform=`translateY(-50%) scale(${sc})`}
+function pickGrid(n,W,H,gap){if(S.cols!=='auto'){const c=Math.min(+S.cols,n);return[c,Math.ceil(n/c)]}
+let best=[1,n],bs=-1;for(let c=1;c<=n;c++){const r=Math.ceil(n/c),w=(W-gap*(c-1))/c,h=(H-gap*(r-1))/r;const sc=Math.min(w,h*1.25)-(c*r-n)*2;if(sc>bs){bs=sc;best=[c,r]}}return best}
+function fitMain(){const m=document.getElementById('main'),n=boards.length,gap=12;
+const foot=document.querySelector('footer').offsetHeight;const top=m.getBoundingClientRect().top+scrollY;
+const W=m.clientWidth-parseFloat(getComputedStyle(m).paddingLeft)*2,H=Math.max(innerHeight-top-foot-12,0);
+const[c,r]=pickGrid(n,W,H,gap);const rowh=Math.max(240,(H-gap*(r-1))/r);
+m.classList.add('fit');m.style.setProperty('--cols',c);m.style.setProperty('--rows',r);m.style.setProperty('--rowh',rowh+'px');
+const cw=(W-gap*(c-1))/c;
+document.querySelectorAll('.team').forEach(t=>{t.classList.toggle('compact',rowh<470||cw<420);t.classList.toggle('tiny',rowh<360)});
+boards.forEach(b=>render(b))}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(fitMain,120)});
+document.getElementById('setBox').addEventListener('toggle',fitMain);document.addEventListener('fullscreenchange',()=>setTimeout(fitMain,150));
+function act(b,a){const[k,v]=a.split(':');if(k==='start')start(b);else if(k==='reveal')reveal(b);else if(k==='ok')result(b,true);else if(k==='fail')result(b,false);else if(k==='win')duelWin(b,+v);else if(k==='next')duelNext(b);else if(k==='minus'){SC[v]=Math.max(0,(SC[v]||0)-1);boards.forEach(x=>render(x))}}
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();boards.forEach(b=>{if(k===b.keys[0]&&(b.state==='idle'))start(b);if(k===b.keys[1])reveal(b)})});
+document.getElementById('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){document.getElementById('fs').textContent='전체 화면 안 됨'}};
+drawOpts();drawTeams();drawSet();build();
+}
+</script>
+<script>
+// 앱 설치·오프라인
+
+// 수업 중 화면 꺼짐 방지
+let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',keepAwake);document.addEventListener('pointerdown',keepAwake,{once:true});keepAwake();
+</script>
+</body>
+</html>

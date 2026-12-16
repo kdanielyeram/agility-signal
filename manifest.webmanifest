@@ -1,18 +1,34 @@
 {
-  "name": "반응 신호판",
-  "short_name": "반응 신호판",
-  "description": "방향 스텝·색깔 달리기·줄별 기록 — 민첩성 수업용 신호판",
+  "name": "호림 수업 도구",
+  "short_name": "호림 수업",
+  "description": "방향 스텝·색깔 달리기·줄별 기록·컵 기억력 — 호림태권도 수업용 앱",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#101418",
   "theme_color": "#101418",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

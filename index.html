@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
-<title>반응 신호판</title>
+<title>호림 수업 도구</title>
 <style>
 /* 체육관 앞에 세운 태블릿 신호판. 멀리서도 한눈에: 검은 바탕에 큰 신호 하나.
    방향 스텝(겨루기스텝) · 색깔 달리기(반응달리기) · 줄별 기록(T자 릴레이). */
@@ -29,6 +29,7 @@ button:disabled{opacity:.35;cursor:default}
 .mini{min-height:36px;padding:3px 11px;font-size:15px}
 .view{flex:1;display:none;flex-direction:column;min-height:0;padding:0 max(2.5vw,12px) 12px;gap:10px}
 .view.show{display:flex}
+#cupF{flex:1;width:100%;border:0;border-radius:14px;background:#16211f}
 .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
 .grp{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .grp[hidden]{display:none}
@@ -60,8 +61,8 @@ button:disabled{opacity:.35;cursor:default}
 input.numin{font:inherit;font-weight:700;width:64px;min-height:36px;border-radius:8px;border:2px solid var(--line);background:#0b0e11;color:var(--ink);text-align:center;-webkit-user-select:text;user-select:text}
 .grp .unit{font-size:14px;color:var(--mute)}
 /* 음악 */
-#musChips,#perChips,#musOpts,#songBox{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
-#musOpts[hidden],#songBox[hidden]{display:none}
+#musChips,#perChips,#melChips,#musOpts,#songBox{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+#musOpts[hidden],#songBox[hidden],#melChips[hidden]{display:none}
 #volR{width:90px;accent-color:var(--hot)}
 .songL{font-size:13px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #prevB.on{background:var(--hot);border-color:var(--hot);color:#1b1b1b}
@@ -128,7 +129,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 </head>
 <body>
 <header>
-  <h1 class="big">반응 신호판</h1>
+  <h1 class="big">호림 수업 도구</h1>
   <div class="tabs" id="tabs"></div>
   <button class="mini" id="snd">소리 켬</button>
   <button class="mini" id="vc">목소리 켬</button>
@@ -145,7 +146,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
     <div class="grp" id="g-kicks"><span>발차기</span></div>
     <div class="grp gapc" id="g-music"><span>음악</span><span id="musChips"></span>
       <span id="musOpts" hidden><input type="number" id="bpmN" min="50" max="200" step="0.01" inputmode="decimal" aria-label="빠르기 BPM"><span class="unit">BPM</span><button class="mini" id="tapB" aria-label="박자에 맞춰 여러 번 눌러 빠르기 맞추기">박자 탭 <kbd>T</kbd></button>
-        <span class="unit">신호</span><span id="perChips"></span>
+        <span id="melChips"></span><span class="unit">신호</span><span id="perChips"></span>
         <span id="songBox" hidden><button class="mini" id="songB">음악 고르기</button><span class="songL" id="songL"></span></span>
         <button class="mini" id="prevB">미리 듣기</button><span class="unit">음량</span><input type="range" id="volR" min="0" max="1" step="0.05" aria-label="음악 음량"></span>
       <input type="file" id="songF" accept="audio/*" hidden></div>
@@ -168,6 +169,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
   <div class="stage" id="colStage"></div>
 </section>
 
+<section class="view" id="v-cup"><iframe id="cupF" title="컵 기억력 게임" allow="fullscreen"></iframe></section>
 <section class="view" id="v-lines">
   <div class="bar">
     <div class="grp"><span>줄</span><button class="mini" data-ln="-1" aria-label="줄 하나 빼기">−</button><input type="number" class="numin" id="lnN" min="2" max="6" step="1" inputmode="numeric" aria-label="줄 수 직접 쓰기"><button class="mini" data-ln="1" aria-label="줄 하나 더하기">+</button></div>
@@ -189,7 +191,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const DEF={mode:'step',sound:true,voice:true,
-  step:{gap:1.1,work:15,rest:15,sets:4,dirs:['F','B','L','R'],stop:true,kicks:[],music:'off',bpm:120,per:2,vol:.7,song:{name:'',bpm:120,phase:0}},
+  step:{gap:1.1,work:15,rest:15,sets:4,dirs:['F','B','L','R'],stop:true,kicks:[],music:'off',bpm:120,per:2,vol:.7,mel:true,song:{name:'',bpm:120,phase:0}},
   color:{cols:['R','Y','G','B'],count:1,wait:'mid',next:8,rounds:8,type:'basic',randTypes:['basic','mix','rev','not','mem','trick']},
   lines:{n:4,runners:4,rec:'team',names:['1줄','2줄','3줄','4줄','5줄','6줄'],kids:[[],[],[],[],[],[]]}};
 const ST=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('signal1'))||{}}catch(e){}
@@ -218,14 +220,15 @@ function numIn(sel,{get,set,min,max,step=1,unit='',redraw}){const box=$(sel);let
   r.get=get;box.append(r.inp,r.u);if(document.activeElement!==r.inp)r.inp.value=get()}
 function refreshNums(){for(const r of NUMS)if(document.activeElement!==r.inp)r.inp.value=r.get()}
 /* 탭 */
-const MODES=[['step','방향 스텝'],['color','색깔 달리기'],['lines','줄별 기록']];
+const MODES=[['step','방향 스텝'],['color','색깔 달리기'],['lines','줄별 기록'],['cup','컵 기억력']];
 const HELP={step:'겨루기 자세로 서서 화살표 방향으로 한 번 스텝하고 바로 자세로 돌아와요 · <kbd>↑</kbd> 빠르게 <kbd>↓</kbd> 느리게 · 음악을 켜면 <kbd>↑↓</kbd> BPM, <kbd>T</kbd> 박자 탭',
   color:'줄 맨 앞사람이 신호를 보고 그 색 콘을 터치하고 돌아와 교대해요 · 여러 색이면 번호 순서대로 · 출제 방식 하나 · 섞으려면 <b>랜덤</b>',
+  cup:'점보 스택스 컵 색 순서를 보고 외워 맞히는 2팀 게임 · 이 탭 안에서 그대로 진행해요',
   lines:'<b>개인 순위</b>: 한 사람씩 시간 순위 · 기록 칸에 이름을 쓸 수 있어요 · 키보드 <kbd>1</kbd>~<kbd>6</kbd> = 그 줄 도착 · <kbd>Shift</kbd>+숫자 = 그 줄 한 칸 취소 · <kbd>P</kbd> = 일시정지/계속'};
-function setMode(m){ST.mode=m;save();stopAll();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('show',v.id==='v-'+m));
+function setMode(m){if(!MODES.some(x=>x[0]===m))m='step';ST.mode=m;if(m==='cup'&&!$('#cupF').src)$('#cupF').src='cup/';save();stopAll();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('show',v.id==='v-'+m));
   $('#tabs').innerHTML=MODES.map(([k,t])=>`<button class="${k===m?'on':''}" data-m="${k}">${t}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-  $('#foot').innerHTML=HELP[m]+(m==='lines'?' · <kbd>Space</kbd> 출발/일시정지':' · <kbd>Space</kbd> 시작/멈춤');if(m==='lines')drawLanes()}
+  $('#foot').innerHTML=HELP[m]+(m==='cup'?'':m==='lines'?' · <kbd>Space</kbd> 출발/일시정지':' · <kbd>Space</kbd> 시작/멈춤');if(m==='lines')drawLanes()}
 function topBtns(){$('#snd').textContent=ST.sound?'소리 켬':'소리 끔';$('#snd').classList.toggle('on',ST.sound);$('#vc').textContent=ST.voice?'목소리 켬':'목소리 끔';$('#vc').classList.toggle('on',ST.voice)}
 $('#snd').onclick=()=>{ST.sound=!ST.sound;save();topBtns();beep()};
 $('#vc').onclick=()=>{ST.voice=!ST.voice;save();topBtns();say('목소리 켰어요')};
@@ -281,6 +284,18 @@ function drum(type,t){const a=actx(),g=a.createGain();g.connect(MUS.g);
   else{const n=a.createBufferSource();n.buffer=noiseBuf(a);const f=a.createBiquadFilter();f.type='highpass';f.frequency.value=type==='s'?1400:7000;n.connect(f).connect(g);
     const v=type==='s'?.55:type==='o'?.16:.12,d=type==='s'?.18:type==='o'?.16:.045;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.start(t);n.stop(t+d+.02);
     if(type==='s'){const o=a.createOscillator(),g2=a.createGain();o.type='triangle';o.frequency.value=190;g2.gain.setValueAtTime(.35,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g2).connect(MUS.g);o.start(t);o.stop(t+.12)}}}
+/* 내장 반주: 앱이 직접 만든 곡(Am–F–C–G 4마디 반복). 처음 4마디는 비트+베이스, 그다음 멜로디 A·B가 번갈아 나온다 */
+const mf=m=>440*Math.pow(2,(m-69)/12);
+const PROG=[[45,[57,60,64]],[41,[57,60,65]],[48,[55,60,64]],[43,[55,59,62]]];
+const MEL=[[76,0,72,0,69,72,76,0, 77,0,76,0,72,0,69,0, 72,0,76,0,79,0,76,72, 74,0,0,71,74,0,79,0],
+           [69,0,69,72,0,76,0,74, 72,0,0,69,72,0,77,0, 76,0,72,0,67,0,72,76, 74,0,0,0,71,0,0,0]];
+function tone(t,freq,dur,{type='sawtooth',vol=.2,cut=2000,att=.01,q=1}={}){const a=actx(),o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type=type;o.frequency.value=freq;f.type='lowpass';f.frequency.value=cut;f.Q.value=q;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+Math.max(att,dur*.6));g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(f).connect(g).connect(MUS.g);o.start(t);o.stop(t+dur+.05)}
+function band(e,t,e8){const bar=Math.floor(e/8),p=e%8,[root,ch]=PROG[bar%4];
+  if(p===0||p===3||p===4||p===6)tone(t,mf(root),e8*.85,{vol:.32,cut:420,q:4});
+  if(p===0)for(const n of ch){tone(t,mf(n)*1.003,e8*7.6,{vol:.035,cut:1100,att:.15});tone(t,mf(n)*.997,e8*7.6,{vol:.035,cut:1100,att:.15})}
+  if(p===2||p===6)for(const n of ch)tone(t,mf(n+12),e8*.35,{type:'square',vol:.018,cut:2600});
+  if(bar>=4){const m=MEL[Math.floor((bar-4)/4)%2][(bar%4)*8+p];if(m){tone(t,mf(m),e8*.9,{type:'square',vol:.07,cut:3200});tone(t+e8*.75,mf(m),e8*.6,{type:'square',vol:.022,cut:2200})}}}
 function click(t,hi){const a=actx(),o=a.createOscillator(),g=a.createGain();o.frequency.value=hi?1600:1100;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.06)}
 const beatLen=()=>60/MUS.bpm;
 const beatTime=k=>MUS.t0+MUS.phase+k*beatLen();
@@ -291,7 +306,7 @@ function startMusic(preview=false){const a=actx(),s=ST.step;stopMusic();musicCfg
   MUS.t0=a.currentTime+.2;MUS.on=true;MUS.preview=preview;MUS.e=0;MUS.clickK=0;
   if(s.music==='file'){if(!MUS.buf)return false;const src=a.createBufferSource();src.buffer=MUS.buf;src.loop=true;src.connect(MUS.g);src.start(MUS.t0);MUS.src=src}
   MUS.timer=setInterval(()=>{const now=a.currentTime;
-    if(s.music==='beat'){const e8=beatLen()/2;while(MUS.t0+MUS.e*e8<now+.15){const t=MUS.t0+MUS.e*e8,p=MUS.e%8;if(p===0||p===4||(p===5&&MUS.e%16===13))drum('k',t);if(p===2||p===6)drum('s',t);drum(p===7?'o':'h',t);MUS.e++}}
+    if(s.music==='beat'){const e8=beatLen()/2;while(MUS.t0+MUS.e*e8<now+.15){const t=MUS.t0+MUS.e*e8,p=MUS.e%8;if(p===0||p===4||(p===5&&MUS.e%16===13))drum('k',t);if(p===2||p===6)drum('s',t);drum(p===7?'o':'h',t);if(s.mel)band(MUS.e,t,e8);MUS.e++}}
     if(MUS.preview&&s.music==='file'){while(beatTime(MUS.clickK)<now+.15){click(beatTime(MUS.clickK),MUS.clickK%4===0);MUS.clickK++}}},25);
   return true}
 function stopMusic(){clearInterval(MUS.timer);MUS.timer=null;try{if(MUS.src)MUS.src.stop()}catch(e){}MUS.src=null;if(MUS.g){const g=MUS.g;try{g.gain.setValueAtTime(g.gain.value,actx().currentTime);g.gain.linearRampToValueAtTime(0,actx().currentTime+.15)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},300)}MUS.g=null;MUS.on=false;MUS.preview=false;const pb=$('#prevB');if(pb){pb.classList.remove('on');pb.textContent='미리 듣기'}}
@@ -325,6 +340,7 @@ function detectBeat(buf){const sr=buf.sampleRate,ch=buf.getChannelData(0),ch2=bu
   const bpm=6000/B,per=60/bpm;const phase=((A/100)%per+per)%per;return{bpm:Math.round(bpm*100)/100,phase:Math.round(phase*1000)/1000}}
 function drawMusic(){const s=ST.step;chips('#musChips',[['off','없음'],['beat','내장 비트'],['file','내 음악']],v=>s.music===v,v=>{s.music=v;stopMusic();setTimeout(()=>{drawMusic();if(!$('#stepGo').disabled)idleStep()})});
   $('#musOpts').hidden=s.music==='off';$('#songBox').hidden=s.music!=='file';$('#g-gap').hidden=s.music!=='off';
+  chips('#melChips',[[false,'비트만'],[true,'비트+멜로디']],v=>s.mel===v,v=>{s.mel=v;if(MUS.preview)startMusic(true)});$('#melChips').hidden=s.music!=='beat';
   chips('#perChips',[[1,'1박'],[2,'2박'],[4,'4박']],v=>s.per===v,v=>{s.per=v;setTimeout(()=>{if(!$('#stepGo').disabled)idleStep()})});
   const bv=s.music==='file'?s.song.bpm:s.bpm;if(document.activeElement!==$('#bpmN'))$('#bpmN').value=bv;$('#volR').value=s.vol;
   $('#songL').textContent=s.music==='file'?(s.song.name?s.song.name+(MUS.buf?'':' (불러오는 중)'):'아직 고른 음악이 없어요'):'';
@@ -514,7 +530,7 @@ $('#pop').onclick=()=>{if(L.counting){L.cdPaused?unpause():pause();return}$('#po
 addEventListener('resize',()=>{if(ST.mode==='lines')drawLanes()});
 
 /* 키보드 */
-document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey)return;
+document.addEventListener('keydown',e=>{if(ST.mode==='cup'){if(e.target.tagName!=='INPUT'&&!e.metaKey&&!e.ctrlKey){try{$('#cupF').contentDocument.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true}))}catch(x){}}return}if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(ST.mode==='lines'){const m=/^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if(m){e.preventDefault();if(e.repeat)return;const i=+m[1]-1;if(e.shiftKey)undo(i);else tap(i);return}
     if(e.code==='KeyP'){e.preventDefault();if(!e.repeat)togglePause();return}}
