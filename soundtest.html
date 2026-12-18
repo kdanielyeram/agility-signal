@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미러링 소리 테스트</title>
+<style>
+:root{--bg:#101418;--panel:#1a2026;--ink:#f3f5f7;--mute:#9aa6b2;--line:#2c353e;--hot:#ffcf33}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Apple SD Gothic Neo",sans-serif;padding:16px;max-width:640px;margin:auto}
+h1{font-size:24px;margin:4px 0 6px}p{color:var(--mute);margin:4px 0 14px}
+.t{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.n{font-size:28px;font-weight:800;color:var(--hot);width:36px;text-align:center}
+button{font:inherit;font-weight:700;min-height:48px;width:100%;border-radius:10px;border:2px solid var(--line);background:#0b0e11;color:var(--ink)}
+button.on{background:var(--hot);color:#101418;border-color:var(--hot)}
+small{display:block;color:var(--mute);font-size:14px;margin-top:4px}
+</style></head><body>
+<h1>미러링 소리 테스트</h1>
+<p>TV에 미러링을 켠 채로 버튼을 하나씩 눌러 주세요. 각 소리가 <b>TV에서 나는지, 폰에서만 나는지</b> 적어서 알려 주시면 돼요. 한 번 더 누르면 멈춰요.</p>
+<div class="t"><span class="n">1</span><div><button data-k="1">지금 앱 방식 (내장 비트)</button><small>앱이 직접 만드는 소리 그대로</small></div></div>
+<div class="t"><span class="n">2</span><div><button data-k="2">음악 플레이어로 보내기</button><small>같은 소리를 오디오 플레이어를 거쳐서</small></div></div>
+<div class="t"><span class="n">3</span><div><button data-k="3">음악 파일처럼 틀기</button><small>소리를 파일로 만들어 재생</small></div></div>
+<div class="t"><span class="n">4</span><div><button data-k="4">목소리 (왼쪽 · 오른쪽)</button><small>지금 TV에서 들리는 방식</small></div></div>
+<script>
+let ac=null;const A=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac};
+const run={};
+function beatLoop(dest){const a=A();let t=a.currentTime+.1,stop=false;
+  const tick=()=>{if(stop)return;while(t<a.currentTime+.5){for(let i=0;i<4;i++){const s=t+i*.25,o=a.createOscillator(),g=a.createGain();o.type=i%2?'square':'sine';o.frequency.value=i%2?880:220;g.gain.setValueAtTime(.3,s);g.gain.exponentialRampToValueAtTime(.001,s+.12);o.connect(g).connect(dest);o.start(s);o.stop(s+.15)}t+=1}setTimeout(tick,150)};tick();return()=>{stop=true}}
+function wavURL(){const sr=22050,n=sr*2,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const ts=(i/sr)%.25,k=Math.floor(i/sr/.25)%2,f=k?880:220;const env=Math.exp(-ts*25);v.setInt16(44+i*2,Math.sin(2*Math.PI*f*i/sr)*env*12000,true)}
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const T={
+ 1:()=>beatLoop(A().destination),
+ 2:()=>{const a=A(),d=a.createMediaStreamDestination(),el=new Audio();el.srcObject=d.stream;el.play();const s=beatLoop(d);return()=>{s();el.pause();el.srcObject=null}},
+ 3:()=>{const el=new Audio(wavURL());el.loop=true;el.play();return()=>{el.pause()}},
+ 4:()=>{let stop=false;const w=['왼쪽','오른쪽','앞으로','뒤로'];let i=0;const go=()=>{if(stop)return;const u=new SpeechSynthesisUtterance(w[i++%4]);u.lang='ko-KR';speechSynthesis.speak(u);setTimeout(go,1500)};go();return()=>{stop=true;speechSynthesis.cancel()}}
+};
+document.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(run[k]){run[k]();delete run[k];b.classList.remove('on');return}run[k]=T[k]();b.classList.add('on')});
+</script></body></html>
