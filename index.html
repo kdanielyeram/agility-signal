@@ -56,6 +56,17 @@ button:disabled{opacity:.35;cursor:default}
 .dots{display:flex;gap:3vw}.dots i{width:6vh;height:6vh;border-radius:50%;background:#2f3a44;animation:dp 1.2s infinite}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes dp{50%{background:#55636f}}
+/* 폰(좁거나 낮은 화면): 설정이 여러 줄이 되면 신호판이 0으로 눌리므로, 화면을 위아래로 넘기고 신호판은 화면 한 장 높이로 둔다 */
+@media (max-width:820px),(max-height:560px){
+  html,body{height:auto}
+  body{height:auto;min-height:100dvh;overflow-y:auto}
+  .view{flex:none}
+  .stage{flex:none;height:calc(100dvh - 76px);min-height:300px}
+  #cupF{flex:none;height:calc(100dvh - 24px);min-height:300px}
+  .lnwrap{flex:none;height:calc(100dvh - 76px);min-height:300px;flex-direction:column}
+  .board{width:auto;max-height:40%}
+  .sig svg{height:min(42dvh,62vw)}
+}
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}.stage .prog{transition:none}}
 /* 숫자 직접 입력 칸 */
 input.numin{font:inherit;font-weight:700;width:64px;min-height:36px;border-radius:8px;border:2px solid var(--line);background:#0b0e11;color:var(--ink);text-align:center;-webkit-user-select:text;user-select:text}
@@ -188,6 +199,8 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 {
 const $=s=>document.querySelector(s);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const PHONE=matchMedia('(max-width:820px),(max-height:560px)');
+const toStage=el=>{if(PHONE.matches&&el)el.scrollIntoView({block:'end',behavior:'smooth'})};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const DEF={mode:'step',sound:true,voice:true,
@@ -407,7 +420,7 @@ $('#prevB').onclick=async()=>{if(MUS.preview){stopMusic();return}const s=ST.step
 function idleStep(){const m=ST.step.music;$('#stepStage').innerHTML=`<div class="idle"><h2>방향 스텝</h2>${m!=='off'?`<b>♪ ${m==='beat'?'내장 비트':'내 음악'}</b> 박자에 맞춰 ${ST.step.per}박마다 신호가 나와요. <b>미리 듣기</b>로 박자를 확인하고, 안 맞으면 음악에 맞춰 <b>박자 탭</b>(T)을 4번 이상 눌러요.<br>`:''}겨루기 자세로 서서 화면의 화살표 방향으로 <b>한 번 스텝</b>하고 바로 겨루기 자세로 돌아와요.<br><b>멈춤</b>(✋)이 나오면 움직이면 안 돼요. <b>발차기</b>가 나오면 그 발차기를 1번 차고 바로 겨루기 자세(발차기는 설정에서 골라요).<br>화면 속 왼쪽 = 아이들이 보는 왼쪽이에요.</div>`}
 function showStep(d,set,sets){const D=DIR[d],st=$('#stepStage');
   st.querySelector('.sig').innerHTML=(d==='S'?hand:D.k===1?kickRound(D.col):D.k===2?kickDown(D.col):arrow(D.col,D.rot))+`<div class="big lab" style="color:${D.col}">${D.lab}</div>`;beep(D.f);say(D.say||D.lab)}
-async function runStep(){if(ST.step.music!=='off')return runStepBeat();const t=++token,s=ST.step,st=$('#stepStage');$('#stepGo').disabled=true;$('#stepStop').disabled=false;
+async function runStep(){toStage($('#stepStage'));if(ST.step.music!=='off')return runStepBeat();const t=++token,s=ST.step,st=$('#stepStage');$('#stepGo').disabled=true;$('#stepStop').disabled=false;
   const pool=()=>{const p=[...s.dirs];const r=Math.random();if(s.stop&&r<.14)return'S';if(s.kicks.length&&r>.80)return pick(s.kicks);return pick(p)};
   st.innerHTML=`<div class="sig"><div class="big lab">준비</div></div><span class="big tleft"></span>`;
   for(const n of[3,2,1]){if(t!==token)return;st.querySelector('.sig').innerHTML=`<div class="big lab" style="font-size:min(40vh,30vw)">${n}</div><div class="sub">겨루기 자세!</div>`;beep(440);await sleep(1000)}
@@ -487,7 +500,7 @@ async function showProb(P,info,t){const st=$('#colStage'),n=P.seq.length;let ban
   disp();beep(880,.2);if(voice)say(voice);
   if(P.type==='mem'){await sleep((1.2+.7*n)*1000);if(t!==token)return;ban='기억해서 출발!';html=P.seq.map((k,i)=>tileH(k,{n:n>1?i+1:null,q:true})).join('');disp();beep(990,.25);say('출발')}}
 let waitTap=null;
-async function runColor(){const t=++token,c=ST.color,st=$('#colStage');$('#colGo').disabled=true;$('#colStop').disabled=false;
+async function runColor(){toStage($('#colStage'));const t=++token,c=ST.color,st=$('#colStage');$('#colGo').disabled=true;$('#colStop').disabled=false;
   for(let r=1;r<=c.rounds;r++){if(t!==token)return;const info=c.rounds>90?r+'번째':r+' / '+c.rounds;
     st.innerHTML=`<span class="info">${info}</span><div class="sig"><div class="dots"><i></i><i></i><i></i></div><div class="sub">준비…</div></div>`;
     const[a,b]=WAIT[c.wait];await sleep(rnd(a,b)*1000);if(t!==token)return;
@@ -556,7 +569,7 @@ function cdStop(){L.cdToken++;L.counting=false;L.cdPaused=false;$('#pop').classL
 async function go(){if(L.running||L.paused||L.counting)return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();L.newest=null;resetLanes();L.counting=true;L.cdPaused=false;const tk=++L.cdToken;drawLanes();const p=$('#pop');p.classList.add('show');
   for(const n of[3,2,1]){cdNum=String(n);cdShow();beep(440);say(cdNum);if(!await cdWait(900,tk))return}
   cdNum='출발!';cdShow();beep(990,.4);L.counting=false;L.t0=Date.now();resume();drawLanes();await sleep(600);if(tk===L.cdToken&&!L.counting)p.classList.remove('show')}
-$('#lnGo').onclick=go;
+$('#lnGo').onclick=()=>{toStage($('#lnwrap'));go()};
 $('#lnNext').onclick=()=>{if(L.running)return;laps().forEach(r=>L.hist.push({name:kidName(r.i,r.k),i:r.i,t:r.t,round:L.round}));L.newest=null;L.prev=L.lanes.map(x=>x.splits.length>=ST.lines.runners?laneTotal(x):null);L.round++;resetLanes();drawLanes()};
 const togglePause=()=>(L.paused||L.cdPaused)?unpause():pause();
 $('#lnPause').onclick=togglePause;
