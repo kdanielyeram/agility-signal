@@ -61,8 +61,8 @@ button:disabled{opacity:.35;cursor:default}
 input.numin{font:inherit;font-weight:700;width:64px;min-height:36px;border-radius:8px;border:2px solid var(--line);background:#0b0e11;color:var(--ink);text-align:center;-webkit-user-select:text;user-select:text}
 .grp .unit{font-size:14px;color:var(--mute)}
 /* 음악 */
-#musChips,#perChips,#melChips,#musOpts,#songBox{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
-#musOpts[hidden],#songBox[hidden],#melChips[hidden]{display:none}
+#musChips,#perChips,#melChips,#tuneChips,#musOpts,#songBox{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+#musOpts[hidden],#songBox[hidden],#melChips[hidden],#tuneChips[hidden]{display:none}
 #volR{width:90px;accent-color:var(--hot)}
 .songL{font-size:13px;color:var(--mute);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #prevB.on{background:var(--hot);border-color:var(--hot);color:#1b1b1b}
@@ -146,7 +146,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
     <div class="grp" id="g-kicks"><span>발차기</span></div>
     <div class="grp gapc" id="g-music"><span>음악</span><span id="musChips"></span>
       <span id="musOpts" hidden><input type="number" id="bpmN" min="50" max="200" step="0.01" inputmode="decimal" aria-label="빠르기 BPM"><span class="unit">BPM</span><button class="mini" id="tapB" aria-label="박자에 맞춰 여러 번 눌러 빠르기 맞추기">박자 탭 <kbd>T</kbd></button>
-        <span id="melChips"></span><span class="unit">신호</span><span id="perChips"></span>
+        <span id="melChips"></span><span id="tuneChips"></span><span class="unit">신호</span><span id="perChips"></span>
         <span id="songBox" hidden><button class="mini" id="songB">음악 고르기</button><span class="songL" id="songL"></span></span>
         <button class="mini" id="prevB">미리 듣기</button><span class="unit">음량</span><input type="range" id="volR" min="0" max="1" step="0.05" aria-label="음악 음량"></span>
       <input type="file" id="songF" accept="audio/*" hidden></div>
@@ -191,11 +191,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const DEF={mode:'step',sound:true,voice:true,
-  step:{gap:1.1,work:15,rest:15,sets:4,dirs:['F','B','L','R'],stop:true,kicks:[],music:'off',bpm:120,per:2,vol:.7,mel:true,song:{name:'',bpm:120,phase:0}},
+  step:{gap:1.1,work:15,rest:15,sets:4,dirs:['F','B','L','R'],stop:true,kicks:[],music:'off',bpm:120,per:2,vol:.7,mel:true,tune:'jump',song:{name:'',bpm:120,phase:0}},
   color:{cols:['R','Y','G','B'],count:1,wait:'mid',next:8,rounds:8,type:'basic',randTypes:['basic','mix','rev','not','mem','trick']},
   lines:{n:4,runners:4,rec:'team',names:['1줄','2줄','3줄','4줄','5줄','6줄'],kids:[[],[],[],[],[],[]]}};
 const ST=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('signal1'))||{}}catch(e){}
-  const o={...DEF,...s};for(const k of['step','color','lines'])o[k]={...DEF[k],...(s[k]||{})};if(o.step.kick===true&&!o.step.kicks.length)o.step.kicks=['DL'];delete o.step.kick;o.step.kicks=o.step.kicks.filter(k=>['DL','FD','NF','NB','NR'].includes(k));{const TY=['basic','mix','rev','not','mem','trick'];const sc=s.color||{};let old=Array.isArray(sc.types)?sc.types.filter(k=>TY.includes(k)):sc.trick?['basic','trick']:null;if(old&&!sc.type){if(old.length===1)o.color.type=old[0];else if(old.length>1){o.color.type='rand';o.color.randTypes=old}}delete o.color.trick;delete o.color.types;if(![...TY,'rand'].includes(o.color.type))o.color.type='basic';o.color.randTypes=(Array.isArray(o.color.randTypes)?o.color.randTypes:[]).filter(k=>TY.includes(k));if(o.color.randTypes.length<2)o.color.randTypes=[...TY]}if(![0,1,2,3,4].includes(o.color.count))o.color.count=1;if(!['team','solo'].includes(o.lines.rec))o.lines.rec='team';if(!Array.isArray(o.lines.kids))o.lines.kids=[];for(let i=0;i<6;i++)if(!Array.isArray(o.lines.kids[i]))o.lines.kids[i]=[];if(!['off','beat','file'].includes(o.step.music))o.step.music='off';o.step.song={name:'',bpm:120,phase:0,...(o.step.song||{})};if(![1,2,4].includes(o.step.per))o.step.per=2;o.step.sets=Math.min(30,Math.max(1,Math.round(+o.step.sets||4)));o.step.gap=Math.min(4,Math.max(.4,+o.step.gap||1.1));o.color.cols=o.color.cols.filter(k=>['R','Y','G','B'].includes(k));if(o.color.cols.length<2)o.color.cols=['R','Y','G','B'];return o})();
+  const o={...DEF,...s};for(const k of['step','color','lines'])o[k]={...DEF[k],...(s[k]||{})};if(o.step.kick===true&&!o.step.kicks.length)o.step.kicks=['DL'];delete o.step.kick;o.step.kicks=o.step.kicks.filter(k=>['DL','FD','NF','NB','NR'].includes(k));{const TY=['basic','mix','rev','not','mem','trick'];const sc=s.color||{};let old=Array.isArray(sc.types)?sc.types.filter(k=>TY.includes(k)):sc.trick?['basic','trick']:null;if(old&&!sc.type){if(old.length===1)o.color.type=old[0];else if(old.length>1){o.color.type='rand';o.color.randTypes=old}}delete o.color.trick;delete o.color.types;if(![...TY,'rand'].includes(o.color.type))o.color.type='basic';o.color.randTypes=(Array.isArray(o.color.randTypes)?o.color.randTypes:[]).filter(k=>TY.includes(k));if(o.color.randTypes.length<2)o.color.randTypes=[...TY]}if(![0,1,2,3,4].includes(o.color.count))o.color.count=1;if(!['team','solo'].includes(o.lines.rec))o.lines.rec='team';if(!Array.isArray(o.lines.kids))o.lines.kids=[];for(let i=0;i<6;i++)if(!Array.isArray(o.lines.kids[i]))o.lines.kids[i]=[];if(!['off','beat','file'].includes(o.step.music))o.step.music='off';o.step.song={name:'',bpm:120,phase:0,...(o.step.song||{})};if(![1,2,4].includes(o.step.per))o.step.per=2;if(!['jump','sun','power','disco','funky','calm'].includes(o.step.tune))o.step.tune='jump';o.step.sets=Math.min(30,Math.max(1,Math.round(+o.step.sets||4)));o.step.gap=Math.min(4,Math.max(.4,+o.step.gap||1.1));o.color.cols=o.color.cols.filter(k=>['R','Y','G','B'].includes(k));if(o.color.cols.length<2)o.color.cols=['R','Y','G','B'];return o})();
 const save=()=>{try{localStorage.setItem('signal1',JSON.stringify(ST))}catch(e){}};
 
 /* 소리 */
@@ -284,18 +284,58 @@ function drum(type,t){const a=actx(),g=a.createGain();g.connect(MUS.g);
   else{const n=a.createBufferSource();n.buffer=noiseBuf(a);const f=a.createBiquadFilter();f.type='highpass';f.frequency.value=type==='s'?1400:7000;n.connect(f).connect(g);
     const v=type==='s'?.55:type==='o'?.16:.12,d=type==='s'?.18:type==='o'?.16:.045;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.start(t);n.stop(t+d+.02);
     if(type==='s'){const o=a.createOscillator(),g2=a.createGain();o.type='triangle';o.frequency.value=190;g2.gain.setValueAtTime(.35,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g2).connect(MUS.g);o.start(t);o.stop(t+.12)}}}
-/* 내장 반주: 앱이 직접 만든 곡(Am–F–C–G 4마디 반복). 처음 4마디는 비트+베이스, 그다음 멜로디 A·B가 번갈아 나온다 */
+/* 내장 반주: 앱이 직접 만든 곡 6개(저작권 없음). 4마디 화음 반복, 처음 4마디는 비트+베이스, 그다음 멜로디 A·B가 번갈아 나온다.
+   한 칸 = 8분음표, 한 마디 8칸. 숫자는 MIDI 음 높이(60 = 가운데 도), 0은 쉼. */
 const mf=m=>440*Math.pow(2,(m-69)/12);
-const PROG=[[45,[57,60,64]],[41,[57,60,65]],[48,[55,60,64]],[43,[55,59,62]]];
-const MEL=[[76,0,72,0,69,72,76,0, 77,0,76,0,72,0,69,0, 72,0,76,0,79,0,76,72, 74,0,0,71,74,0,79,0],
-           [69,0,69,72,0,76,0,74, 72,0,0,69,72,0,77,0, 76,0,72,0,67,0,72,76, 74,0,0,0,71,0,0,0]];
+const TUNES=[
+ {id:'jump',name:'점프 점프',drum:'pop',bass:'pop',comp:'pop',
+  prog:[[48,[60,64,67]],[43,[59,62,67]],[45,[57,60,64]],[41,[57,60,65]]],
+  mel:[[72,0,76,0,79,0,76,0, 74,0,71,0,74,79,0,0, 76,0,72,0,76,0,81,0, 79,77,76,0,72,0,0,0],
+       [79,79,0,76,72,0,76,0, 74,0,74,76,79,0,74,0, 72,0,72,76,81,0,79,0, 77,0,76,0,74,0,72,0]]},
+ {id:'sun',name:'햇살 행진',drum:'ska',bass:'walk',comp:'ska',
+  prog:[[43,[55,59,62]],[48,[55,60,64]],[43,[55,59,62]],[50,[54,57,62]]],
+  mel:[[67,0,71,0,74,0,71,74, 76,0,74,0,72,0,71,0, 71,0,74,0,79,0,78,79, 81,0,78,0,74,0,0,0],
+       [79,0,79,0,74,0,71,0, 72,74,76,0,79,0,76,0, 74,0,71,0,67,0,71,74, 76,0,74,0,72,0,69,0]]},
+ {id:'power',name:'파워 업',drum:'chip',bass:'chip',comp:'arp',
+  prog:[[48,[60,64,67]],[41,[60,65,69]],[43,[59,62,67]],[41,[60,65,69]]],
+  mel:[[84,0,79,0,76,0,79,0, 81,0,0,77,81,0,84,0, 83,0,79,0,74,0,79,83, 84,0,81,0,77,0,0,0],
+       [72,76,79,84,0,79,0,0, 69,72,77,81,0,77,0,0, 71,74,79,83,0,79,0,83, 81,0,77,0,72,0,77,0]]},
+ {id:'disco',name:'신나는 박수',drum:'four',bass:'oct',comp:'off',
+  prog:[[50,[62,66,69]],[47,[62,66,71]],[43,[62,67,71]],[45,[61,64,69]]],
+  mel:[[74,0,78,0,81,0,78,0, 83,0,81,0,78,0,74,0, 79,0,78,0,79,0,83,0, 81,0,0,0,76,0,0,0],
+       [81,81,0,78,0,74,0,78, 79,0,78,0,74,0,71,0, 74,0,79,0,83,0,86,0, 85,0,83,0,81,0,0,0]]},
+ {id:'funky',name:'통통 리듬',drum:'funk',bass:'funk',comp:'funk',
+  prog:[[41,[57,60,65]],[38,[57,62,65]],[46,[58,62,65]],[48,[55,60,64]]],
+  mel:[[77,0,77,0,72,0,77,0, 81,0,0,77,74,0,0,0, 74,77,0,74,70,0,74,0, 72,0,76,0,79,0,0,0],
+       [0,72,77,0,81,0,79,77, 74,0,77,0,81,0,0,0, 82,0,81,0,77,0,74,0, 76,0,79,0,84,0,0,0]]},
+ {id:'calm',name:'잔잔한 곡(처음 곡)',drum:'pop',bass:'pop',comp:'pop',
+  prog:[[45,[57,60,64]],[41,[57,60,65]],[48,[55,60,64]],[43,[55,59,62]]],
+  mel:[[76,0,72,0,69,72,76,0, 77,0,76,0,72,0,69,0, 72,0,76,0,79,0,76,72, 74,0,0,71,74,0,79,0],
+       [69,0,69,72,0,76,0,74, 72,0,0,69,72,0,77,0, 76,0,72,0,67,0,72,76, 74,0,0,0,71,0,0,0]]}];
+const curTune=()=>TUNES.find(x=>x.id===ST.step.tune)||TUNES[0];
 function tone(t,freq,dur,{type='sawtooth',vol=.2,cut=2000,att=.01,q=1}={}){const a=actx(),o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type=type;o.frequency.value=freq;f.type='lowpass';f.frequency.value=cut;f.Q.value=q;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.setValueAtTime(vol,t+Math.max(att,dur*.6));g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(f).connect(g).connect(MUS.g);o.start(t);o.stop(t+dur+.05)}
-function band(e,t,e8){const bar=Math.floor(e/8),p=e%8,[root,ch]=PROG[bar%4];
-  if(p===0||p===3||p===4||p===6)tone(t,mf(root),e8*.85,{vol:.32,cut:420,q:4});
-  if(p===0)for(const n of ch){tone(t,mf(n)*1.003,e8*7.6,{vol:.035,cut:1100,att:.15});tone(t,mf(n)*.997,e8*7.6,{vol:.035,cut:1100,att:.15})}
-  if(p===2||p===6)for(const n of ch)tone(t,mf(n+12),e8*.35,{type:'square',vol:.018,cut:2600});
-  if(bar>=4){const m=MEL[Math.floor((bar-4)/4)%2][(bar%4)*8+p];if(m){tone(t,mf(m),e8*.9,{type:'square',vol:.07,cut:3200});tone(t+e8*.75,mf(m),e8*.6,{type:'square',vol:.022,cut:2200})}}}
+/* 드럼 패턴: k 킥 · s 스네어(박수) · h 닫힌 하이햇 · o 열린 하이햇 */
+function drums(style,e,t){const p=e%8;
+  if(style==='four'){if(p%2===0)drum('k',t);if(p===2||p===6)drum('s',t);drum(p%2?'o':'h',t);return}
+  if(style==='ska'){if(p===0||p===4)drum('k',t);if(p===2||p===6)drum('s',t);drum('h',t);return}
+  if(style==='chip'){if(p===0||p===3||p===4)drum('k',t);if(p===2||p===6)drum('s',t);if(p%2===0)drum('h',t);return}
+  if(style==='funk'){if(p===0||p===3||(p===5&&e%16===13))drum('k',t);if(p===2||p===6)drum('s',t);drum(p===7?'o':'h',t);return}
+  if(p===0||p===4||(p===5&&e%16===13))drum('k',t);if(p===2||p===6)drum('s',t);drum(p===7?'o':'h',t)}
+function band(e,t,e8){const T=curTune(),bar=Math.floor(e/8),p=e%8,[root,ch]=T.prog[bar%4];
+  const B=(m,len=.85)=>tone(t,mf(m),e8*len,{vol:.32,cut:420,q:4});
+  if(T.bass==='pop'){if(p===0||p===3||p===4||p===6)B(root)}
+  else if(T.bass==='walk'){if(p%2===0)B(p===2||p===6?root+7:root,1.5)}
+  else if(T.bass==='chip'){tone(t,mf(root+12),e8*.7,{type:'triangle',vol:.3,cut:1500})}
+  else if(T.bass==='oct'){B(p%2?root+12:root,.7)}
+  else if(T.bass==='funk'){if(p===0||p===5)B(root,.7);if(p===3)B(root+12,.5);if(p===7)B(root+7,.5)}
+  if(T.comp==='pop'){if(p===0)for(const n of ch){tone(t,mf(n)*1.003,e8*7.6,{vol:.035,cut:1100,att:.15});tone(t,mf(n)*.997,e8*7.6,{vol:.035,cut:1100,att:.15})}
+    if(p===2||p===6)for(const n of ch)tone(t,mf(n+12),e8*.35,{type:'square',vol:.018,cut:2600})}
+  else if(T.comp==='ska'){if(p%2)for(const n of ch)tone(t,mf(n+12),e8*.4,{type:'square',vol:.026,cut:3200})}
+  else if(T.comp==='arp'){tone(t,mf(ch[[0,1,2,1][p%4]]+12),e8*.6,{type:'square',vol:.03,cut:3000})}
+  else if(T.comp==='off'){if(p===0)for(const n of ch)tone(t,mf(n),e8*7.6,{vol:.03,cut:1300,att:.1});if(p%2)for(const n of ch)tone(t,mf(n+12),e8*.3,{type:'square',vol:.022,cut:3000})}
+  else if(T.comp==='funk'){if(p===1||p===3||p===6)for(const n of ch)tone(t,mf(n+12),e8*.25,{type:'square',vol:.028,cut:2800})}
+  if(bar>=4){const m=T.mel[Math.floor((bar-4)/4)%2][(bar%4)*8+p];if(m){const v=T.drum==='chip'?.06:.07;tone(t,mf(m),e8*.9,{type:'square',vol:v,cut:3200});tone(t+e8*.75,mf(m),e8*.6,{type:'square',vol:.022,cut:2200})}}}
 function click(t,hi){const a=actx(),o=a.createOscillator(),g=a.createGain();o.frequency.value=hi?1600:1100;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.06)}
 const beatLen=()=>60/MUS.bpm;
 const beatTime=k=>MUS.t0+MUS.phase+k*beatLen();
@@ -306,7 +346,7 @@ function startMusic(preview=false){const a=actx(),s=ST.step;stopMusic();musicCfg
   MUS.t0=a.currentTime+.2;MUS.on=true;MUS.preview=preview;MUS.e=0;MUS.clickK=0;
   if(s.music==='file'){if(!MUS.buf)return false;const src=a.createBufferSource();src.buffer=MUS.buf;src.loop=true;src.connect(MUS.g);src.start(MUS.t0);MUS.src=src}
   MUS.timer=setInterval(()=>{const now=a.currentTime;
-    if(s.music==='beat'){const e8=beatLen()/2;while(MUS.t0+MUS.e*e8<now+.15){const t=MUS.t0+MUS.e*e8,p=MUS.e%8;if(p===0||p===4||(p===5&&MUS.e%16===13))drum('k',t);if(p===2||p===6)drum('s',t);drum(p===7?'o':'h',t);if(s.mel)band(MUS.e,t,e8);MUS.e++}}
+    if(s.music==='beat'){const e8=beatLen()/2;while(MUS.t0+MUS.e*e8<now+.15){const t=MUS.t0+MUS.e*e8,p=MUS.e%8;drums(s.mel?curTune().drum:'pop',MUS.e,t);if(s.mel)band(MUS.e,t,e8);MUS.e++}}
     if(MUS.preview&&s.music==='file'){while(beatTime(MUS.clickK)<now+.15){click(beatTime(MUS.clickK),MUS.clickK%4===0);MUS.clickK++}}},25);
   return true}
 function stopMusic(){clearInterval(MUS.timer);MUS.timer=null;try{if(MUS.src)MUS.src.stop()}catch(e){}MUS.src=null;if(MUS.g){const g=MUS.g;try{g.gain.setValueAtTime(g.gain.value,actx().currentTime);g.gain.linearRampToValueAtTime(0,actx().currentTime+.15)}catch(e){}setTimeout(()=>{try{g.disconnect()}catch(e){}},300)}MUS.g=null;MUS.on=false;MUS.preview=false;const pb=$('#prevB');if(pb){pb.classList.remove('on');pb.textContent='미리 듣기'}}
@@ -340,7 +380,8 @@ function detectBeat(buf){const sr=buf.sampleRate,ch=buf.getChannelData(0),ch2=bu
   const bpm=6000/B,per=60/bpm;const phase=((A/100)%per+per)%per;return{bpm:Math.round(bpm*100)/100,phase:Math.round(phase*1000)/1000}}
 function drawMusic(){const s=ST.step;chips('#musChips',[['off','없음'],['beat','내장 비트'],['file','내 음악']],v=>s.music===v,v=>{s.music=v;stopMusic();setTimeout(()=>{drawMusic();if(!$('#stepGo').disabled)idleStep()})});
   $('#musOpts').hidden=s.music==='off';$('#songBox').hidden=s.music!=='file';$('#g-gap').hidden=s.music!=='off';
-  chips('#melChips',[[false,'비트만'],[true,'비트+멜로디']],v=>s.mel===v,v=>{s.mel=v;if(MUS.preview)startMusic(true)});$('#melChips').hidden=s.music!=='beat';
+  chips('#melChips',[[false,'비트만'],[true,'비트+멜로디']],v=>s.mel===v,v=>{s.mel=v;save();drawMusic();if(MUS.preview)startMusic(true)});$('#melChips').hidden=s.music!=='beat';
+  chips('#tuneChips',TUNES.map(x=>[x.id,x.name]),v=>s.tune===v,v=>{s.tune=v;save();drawMusic();if(!MUS.on||MUS.preview){if(startMusic(true)){$('#prevB').classList.add('on');$('#prevB').textContent='듣기 멈춤'}}});$('#tuneChips').hidden=s.music!=='beat'||!s.mel;
   chips('#perChips',[[1,'1박'],[2,'2박'],[4,'4박']],v=>s.per===v,v=>{s.per=v;setTimeout(()=>{if(!$('#stepGo').disabled)idleStep()})});
   const bv=s.music==='file'?s.song.bpm:s.bpm;if(document.activeElement!==$('#bpmN'))$('#bpmN').value=bv;$('#volR').value=s.vol;
   $('#songL').textContent=s.music==='file'?(s.song.name?s.song.name+(MUS.buf?'':' (불러오는 중)'):'아직 고른 음악이 없어요'):'';
