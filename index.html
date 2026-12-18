@@ -61,6 +61,7 @@ button:disabled{opacity:.35;cursor:default}
 .dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
 @keyframes dp{50%{background:#55636f}}
 
+html.native #fs{display:none!important}
 /* 수업 자료 */
 body.libm #fold{display:none!important}
 #v-lib{gap:8px}
@@ -280,7 +281,7 @@ $('#fold').onclick=()=>setFold(!folded);setFold(folded);
 /* 폰에서 시작하면 설정을 자동으로 접어 신호판을 크게 보여 준다. 펼치려면 위 '설정 펼치기' */
 const toStage=el=>{if(!PHONE.matches)return;if(!folded)setFold(true);scrollTo(0,0)};
 /* 뒤로 가기 두 번 눌러야 종료: 첫 번째는 안내만 하고 머문다 */
-{let guard=false,last=0;const arm=()=>{if(!guard){history.pushState({horimGuard:1},'');guard=true}};arm();addEventListener('pointerdown',arm,{once:true});
+if(!window.HorimNative){let guard=false,last=0;const arm=()=>{if(!guard){history.pushState({horimGuard:1},'');guard=true}};arm();addEventListener('pointerdown',arm,{once:true});
  addEventListener('popstate',()=>{const now=Date.now();if(now-last<2000){history.back();return}last=now;guard=false;arm();toast('한 번 더 누르면 앱이 종료돼요')})}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -296,7 +297,8 @@ const save=()=>{try{localStorage.setItem('signal1',JSON.stringify(ST))}catch(e){
 let ac=null;
 function beep(f=880,d=.14,v=.25){if(!ST.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
   const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d+.02)}catch(e){}}
-function say(t){if(!ST.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.15;speechSynthesis.speak(u)}catch(e){}}
+const NATIVE=!!window.HorimNative;if(NATIVE)document.documentElement.classList.add('native');
+function say(t){if(!ST.voice)return;if(NATIVE){try{HorimNative.speak(t,'ko-KR',1.15)}catch(e){}return}if(!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.15;speechSynthesis.speak(u)}catch(e){}}
 
 /* 공통 버튼 묶음 */
 function chips(id,list,get,set){const box=$(id);box.querySelectorAll('button').forEach(b=>b.remove());
@@ -329,7 +331,7 @@ $('#vc').onclick=()=>{ST.voice=!ST.voice;save();topBtns();say('목소리 켰어�
 $('#fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('#fs').textContent='전체 화면 안 됨'}};
 
 let token=0,ticker=null;
-function stopAll(){token++;if(typeof stopMusic==='function')stopMusic();clearInterval(ticker);ticker=null;if('speechSynthesis' in window)speechSynthesis.cancel();
+function stopAll(){token++;if(typeof stopMusic==='function')stopMusic();clearInterval(ticker);ticker=null;if(window.HorimNative){try{HorimNative.stopSpeak()}catch(e){}}else if('speechSynthesis' in window)speechSynthesis.cancel();
   $('#stepGo').disabled=false;$('#stepStop').disabled=true;$('#colGo').disabled=false;$('#colStop').disabled=true;idleStep();idleColor()}
 function phase(stage,end,total){clearInterval(ticker);const tl=stage.querySelector('.tleft'),pr=stage.querySelector('.prog');
   const up=()=>{const left=Math.max(0,end-Date.now());if(tl)tl.textContent=Math.ceil(left/1000);if(pr)pr.style.width=(100*(1-left/total))+'%'};up();ticker=setInterval(up,200)}
