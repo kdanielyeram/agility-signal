@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
-<title>호림 수업 도구</title>
+<title>Horim TKD CLASS Tools</title>
 <style>
 /* 체육관 앞에 세운 태블릿 신호판. 멀리서도 한눈에: 검은 바탕에 큰 신호 하나.
    방향 스텝(겨루기스텝) · 색깔 달리기(반응달리기) · 줄별 기록(T자 릴레이). */
@@ -24,8 +24,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-of
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.go{background:var(--hot);color:#1b1b1b;border-color:var(--hot)}
 button:disabled{opacity:.35;cursor:default}
-.tabs{display:flex;gap:6px}
-.tabs button{font-size:17px}
+.tabs{display:grid;grid-template-columns:repeat(4,auto);gap:6px}
+.tabs button{font-size:17px;white-space:nowrap}
+#fold{display:none}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#f3f5f7;color:#101418;font-weight:700;font-size:17px;padding:12px 20px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.5);z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+#toast.show{opacity:1}
 .mini{min-height:36px;padding:3px 11px;font-size:15px}
 .view{flex:1;display:none;flex-direction:column;min-height:0;padding:0 max(2.5vw,12px) 12px;gap:10px}
 .view.show{display:flex}
@@ -66,6 +69,21 @@ button:disabled{opacity:.35;cursor:default}
   .lnwrap{flex:none;height:calc(100dvh - 76px);min-height:300px;flex-direction:column}
   .board{width:auto;max-height:40%}
   .sig svg{height:min(42dvh,62vw)}
+  header h1{width:100%}
+  .tabs{grid-template-columns:1fr 1fr;width:100%}
+  .tabs button{font-size:16px;padding:6px 8px}
+  #fold{display:inline-flex;align-items:center;border-color:var(--hot);color:var(--hot)}
+  header{gap:8px 6px}
+  footer{display:none}
+  .ctl{flex-wrap:wrap;margin-left:0;width:100%}
+  .ctl button{white-space:nowrap;flex:1 1 auto;padding:6px 10px}
+  header .mini{padding:3px 9px;font-size:14px}
+  /* 설정 접힘: 시작·멈춤 줄만 남기고, 신호판이 남은 화면을 다 쓴다(스크롤 없음) */
+  body.folded{height:100dvh;overflow:hidden}
+  body.folded .view{flex:1}
+  body.folded .view .bar>:not(.ctl):not(.clock){display:none}
+  body.folded .stage,body.folded .lnwrap,body.folded #cupF{flex:1;height:auto;min-height:0}
+  body.folded header h1,body.folded header .tabs,body.folded #snd,body.folded #vc,body.folded #fs{display:none}
 }
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}.stage .prog{transition:none}}
 /* 숫자 직접 입력 칸 */
@@ -140,8 +158,9 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 </head>
 <body>
 <header>
-  <h1 class="big">호림 수업 도구</h1>
-  <div class="tabs" id="tabs"></div>
+  <h1 class="big">Horim TKD CLASS Tools</h1>
+  <nav class="tabs" id="tabs" aria-label="수업 종목"></nav>
+  <button class="mini" id="fold" aria-expanded="true">설정 접기 ▲</button>
   <button class="mini" id="snd">소리 켬</button>
   <button class="mini" id="vc">목소리 켬</button>
   <button class="mini" id="fs">전체 화면</button>
@@ -180,7 +199,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
   <div class="stage" id="colStage"></div>
 </section>
 
-<section class="view" id="v-cup"><iframe id="cupF" title="컵 기억력 게임" allow="fullscreen"></iframe></section>
+<section class="view" id="v-cup"><iframe id="cupF" title="기억력 컵 쌓기" allow="fullscreen"></iframe></section>
 <section class="view" id="v-lines">
   <div class="bar">
     <div class="grp"><span>줄</span><button class="mini" data-ln="-1" aria-label="줄 하나 빼기">−</button><input type="number" class="numin" id="lnN" min="2" max="6" step="1" inputmode="numeric" aria-label="줄 수 직접 쓰기"><button class="mini" data-ln="1" aria-label="줄 하나 더하기">+</button></div>
@@ -192,6 +211,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
   <div class="lnwrap" id="lnwrap"><div class="lanes" id="lanes"></div><aside class="board" id="board" aria-live="polite"></aside></div>
 </section>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <div class="pop" id="pop"><span class="big" id="popT"></span><span class="popS" id="popS"></span></div>
 <footer id="foot"></footer>
 
@@ -200,7 +220,15 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 const $=s=>document.querySelector(s);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const PHONE=matchMedia('(max-width:820px),(max-height:560px)');
-const toStage=el=>{if(PHONE.matches&&el)el.scrollIntoView({block:'end',behavior:'smooth'})};
+const toast=(msg,ms=2000)=>{const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),ms)};
+let folded=false;try{folded=localStorage.getItem('signal-fold')==='1'}catch(e){}
+function setFold(v){folded=v;document.body.classList.toggle('folded',v);const b=$('#fold');if(b){b.textContent=v?'설정 펼치기 ▼':'설정 접기 ▲';b.setAttribute('aria-expanded',String(!v))}try{localStorage.setItem('signal-fold',v?'1':'0')}catch(e){}setTimeout(()=>{try{if(ST.mode==='lines')drawLanes()}catch(e){}},50)}
+$('#fold').onclick=()=>setFold(!folded);setFold(folded);
+/* 폰에서 시작하면 설정을 자동으로 접어 신호판을 크게 보여 준다. 펼치려면 위 '설정 펼치기' */
+const toStage=el=>{if(!PHONE.matches)return;if(!folded)setFold(true);scrollTo(0,0)};
+/* 뒤로 가기 두 번 눌러야 종료: 첫 번째는 안내만 하고 머문다 */
+{let guard=false,last=0;const arm=()=>{if(!guard){history.pushState({horimGuard:1},'');guard=true}};arm();addEventListener('pointerdown',arm,{once:true});
+ addEventListener('popstate',()=>{const now=Date.now();if(now-last<2000){history.back();return}last=now;guard=false;arm();toast('한 번 더 누르면 앱이 종료돼요')})}
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const DEF={mode:'step',sound:true,voice:true,
@@ -233,7 +261,7 @@ function numIn(sel,{get,set,min,max,step=1,unit='',redraw}){const box=$(sel);let
   r.get=get;box.append(r.inp,r.u);if(document.activeElement!==r.inp)r.inp.value=get()}
 function refreshNums(){for(const r of NUMS)if(document.activeElement!==r.inp)r.inp.value=r.get()}
 /* 탭 */
-const MODES=[['step','방향 스텝'],['color','색깔 달리기'],['lines','줄별 기록'],['cup','컵 기억력']];
+const MODES=[['step','방향 스텝'],['color','색깔 달리기'],['lines','T자 달리기'],['cup','기억력 컵 쌓기']];
 const HELP={step:'겨루기 자세로 서서 화살표 방향으로 한 번 스텝하고 바로 자세로 돌아와요 · <kbd>↑</kbd> 빠르게 <kbd>↓</kbd> 느리게 · 음악을 켜면 <kbd>↑↓</kbd> BPM, <kbd>T</kbd> 박자 탭',
   color:'줄 맨 앞사람이 신호를 보고 그 색 콘을 터치하고 돌아와 교대해요 · 여러 색이면 번호 순서대로 · 출제 방식 하나 · 섞으려면 <b>랜덤</b>',
   cup:'점보 스택스 컵 색 순서를 보고 외워 맞히는 2팀 게임 · 이 탭 안에서 그대로 진행해요',
