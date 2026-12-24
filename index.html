@@ -100,6 +100,7 @@ body.libm #fold{display:none!important}
 .plan-row .nm{font-weight:700}.plan-row .nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .plan-row input{width:56px;font:inherit;font-weight:700;min-height:36px;text-align:center;border-radius:8px;border:2px solid var(--line);background:#0b0e11;color:var(--ink);-webkit-user-select:text;user-select:text}
 .plan-row .bt{display:flex;gap:3px}.plan-row .bt button{min-height:36px;padding:0 9px}
+@media (max-width:600px){.plan-row{grid-template-columns:auto 1fr}.plan-row .nm{grid-column:1/-1}.plan-row .bt{justify-content:flex-end}}
 .ptot{font-size:18px;margin:6px 0}.ptitle{width:100%;font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#0b0e11;color:var(--ink);padding:0 12px;margin-bottom:8px;-webkit-user-select:text;user-select:text}
 /* 폰(좁거나 낮은 화면): 설정이 여러 줄이 되면 신호판이 0으로 눌리므로, 화면을 위아래로 넘기고 신호판은 화면 한 장 높이로 둔다 */
 @media (max-width:820px),(max-height:560px){
@@ -715,7 +716,7 @@ function drawLib(){const segs=[['all','전체'],['fav','♥ 즐겨찾기'+(LB.fa
 function planHTML(){const P=LB.plan,tot=P.items.reduce((a,x)=>a+(+x.min||0),0);
   let h=`<input class="ptitle" id="pTitle" placeholder="수업안 이름 (예: 12/21 초등부 민첩성)" value="${esc(P.title)}">`;
   if(!P.items.length)h+=`<div class="empty2">프로그램 카드를 열고 <b>+ 수업안에 담기</b>를 누르면 순서대로 쌓여요. 시간은 칸에서 바꿀 수 있어요.</div>`;
-  P.items.forEach((x,i)=>{const c=byId(x.id);if(!c)return;h+=`<div class="plan-row"><div class="nm" data-c="${c.id}" role="button" tabindex="0">${i+1}. ${esc(c.title)}<small>${esc(c.cat)}${c.tool?' · ▶ '+TOOLNAME[c.tool]:''}</small></div><label><input type="number" min="1" max="90" value="${x.min}" data-pm="${i}" aria-label="${esc(c.title)} 시간(분)"> 분</label><div class="bt"><button data-pu="${i}" aria-label="위로">▲</button><button data-pd="${i}" aria-label="아래로">▼</button><button data-px="${i}" aria-label="빼기">✕</button></div></div>`});
+  P.items.forEach((x,i)=>{const c=byId(x.id);if(!c)return;h+=`<div class="plan-row"><div class="nm" data-c="${c.id}" role="button" tabindex="0">${i+1}. ${esc(c.title)}<small>${esc(c.cat)}${c.tool?' · ▶ '+TOOLNAME[c.tool]:''}</small></div><label><input type="number" min="1" max="90" value="${x.min}" data-pm="${i}" aria-label="${esc(c.title)} 시간(분)"> 분</label><div class="bt">${c.tool?`<button class="go" data-pr="${c.tool}" aria-label="${esc(c.title)} 바로 실행">▶ 실행</button>`:''}<button data-pu="${i}" aria-label="위로">▲</button><button data-pd="${i}" aria-label="아래로">▼</button><button data-px="${i}" aria-label="빼기">✕</button></div></div>`});
   h+=`<div class="ptot">합계 <b>${tot}분</b></div><div class="dact"><button class="go" id="pShare">수업안 보내기 · 복사</button><button id="pSave">저장</button><button id="pClear">비우기</button></div>`;
   if(LB.saved.length)h+=`<div class="lsec">저장한 수업안 <small>${LB.saved.length}개</small></div>`+LB.saved.map((sv,i)=>`<div class="plan-row"><div class="nm">${esc(sv.title||'이름 없음')}<small>${sv.items.length}개 · ${sv.items.reduce((a,x)=>a+(+x.min||0),0)}분</small></div><span></span><div class="bt"><button data-sl="${i}">열기</button><button data-sx="${i}" aria-label="저장본 지우기">✕</button></div></div>`).join('');
   return h}
@@ -743,6 +744,7 @@ $('#libBody').addEventListener('click',e=>{const t=e.target;let el;
   if((el=t.closest('[data-f]'))){LF[el.dataset.f]=LF[el.dataset.f]===el.dataset.v?'':el.dataset.v;drawLib();return}
   if((el=t.closest('[data-c]'))){openDet(el.dataset.c);return}
   const P=LB.plan;
+  if((el=t.closest('[data-pr]'))){setMode(el.dataset.pr);return}
   if((el=t.closest('[data-pu]'))){const i=+el.dataset.pu;if(i>0){[P.items[i-1],P.items[i]]=[P.items[i],P.items[i-1]];lsave();drawLib()}return}
   if((el=t.closest('[data-pd]'))){const i=+el.dataset.pd;if(i<P.items.length-1){[P.items[i+1],P.items[i]]=[P.items[i],P.items[i+1]];lsave();drawLib()}return}
   if((el=t.closest('[data-px]'))){P.items.splice(+el.dataset.px,1);lsave();drawLib();return}
