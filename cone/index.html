@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>행운의 콘 찾기</title>
+<meta name="claude:search" content="태권도장 수업용 터치 게임. 1~5팀 팀 대항 모드와 점수판, 라운드별 난이도 상승을 지원한다. 화면에 엎어진 컵들 중 하나에 주황색 라바콘이 무작위로 숨겨지고 컵들이 자리를 바꾸며 섞인 뒤, 아이가 컵을 하나 터치해 콘을 찾으면 승리한다. 컵 개수와 기회 수를 직접 입력할 수 있고 찾은 친구 수를 센다. 야바위, 컵 찾기, 행운 게임과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--mat:#1d4fb8;--mat2:#c8282e;--ink:#14213d;--cone:#ff7a1a;--card:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:17px/1.5 "Gowun Dodum","Apple SD Gothic Neo",sans-serif;overflow:hidden;user-select:none;
+ background:
+  linear-gradient(90deg,rgba(255,255,255,.07) 2px,transparent 2px) 0 0/25% 100%,
+  linear-gradient(rgba(255,255,255,.07) 2px,transparent 2px) 0 0/100% 25%,
+  var(--mat)}
+body::before{content:"";position:fixed;inset:auto 0 0 0;height:18vh;background:var(--mat2);z-index:-1}
+.app{height:100%;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff}
+h1{margin:0;font:400 clamp(28px,6vw,52px)/1.05 "Black Han Sans",sans-serif;letter-spacing:1px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+h1 span{color:#ffd23f}
+.score{background:rgba(0,0,0,.25);border-radius:999px;padding:8px 16px;font-size:18px;white-space:nowrap}
+.score b{font:400 26px "Black Han Sans";color:#ffd23f;margin-left:4px}
+button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:48px}
+.icon{background:rgba(255,255,255,.18);color:#fff;padding:0 14px;font-size:15px;white-space:nowrap}
+@media(max-width:600px){header{flex-wrap:wrap}h1{white-space:nowrap}.icon{min-height:44px;padding:0 10px;font-size:14px}.score{font-size:15px;padding:6px 12px}.score b{font-size:22px}}
+.icon:focus-visible,.btn:focus-visible,.cup:focus-visible{outline:4px solid #ffd23f;outline-offset:4px}
+
+.msg{color:#fff;text-align:center;margin:10px 0 4px;font:400 clamp(20px,4vw,32px)/1.2 "Black Han Sans";min-height:1.2em}
+.tries{display:flex;justify-content:center;gap:8px;height:22px}
+.tries i{width:18px;height:18px;border-radius:50%;background:#ffd23f;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tries i.used{background:rgba(255,255,255,.25)}
+
+.board{flex:1 1 0;min-height:0;overflow:hidden;display:grid;place-content:center;gap:clamp(10px,2.5vw,28px);padding:12px 0;
+ grid-template-columns:repeat(var(--cols),minmax(0,var(--size)))}
+.cup{position:relative;background:none;padding:0;aspect-ratio:1/1.05;width:100%;border-radius:20px}
+.cup .shadow{position:absolute;left:12%;right:12%;bottom:2%;height:10%;border-radius:50%;background:rgba(0,0,0,.28)}
+.cup .cone{position:absolute;left:22%;right:22%;bottom:4%;opacity:0;transform:scale(.6);transition:.35s .15s}
+.cup .shell{position:absolute;inset:0 4% 6%;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.cup svg{display:block;width:100%;height:100%}
+.cup .num{position:absolute;left:0;right:0;top:46%;text-align:center;font:400 clamp(18px,4vw,34px) "Black Han Sans";color:rgba(255,255,255,.95);text-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
+.cup.open .shell{transform:translateY(-62%) rotate(-12deg)}
+.cup .empty{position:absolute;left:0;right:0;bottom:8%;text-align:center;font:400 clamp(20px,4.5vw,40px) "Black Han Sans";color:#fff;opacity:0;transition:.3s .2s;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.cup.open:not(.win) .empty{opacity:1}
+.cup.open.win .cone{opacity:1;transform:scale(1)}
+.cup.open:not(.win) .shell{opacity:.55}
+.cup.wiggle .shell{animation:wig .5s}
+@keyframes wig{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.cup:disabled{cursor:default}
+
+.bar{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.btn{background:#ffd23f;color:var(--ink);padding:0 28px;font:400 22px "Black Han Sans";box-shadow:0 5px 0 #c99a00}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c99a00}
+.btn.ghost{background:#fff;box-shadow:0 5px 0 #b8c2d8}
+
+/* overlay */
+.ov{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,20,50,.55);z-index:5;padding:16px}
+.ov.show{display:grid}
+.panel{background:var(--card);border-radius:28px;padding:28px 24px;max-height:calc(100vh - 32px);overflow:auto;width:min(560px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.panel h2{margin:0 0 6px;font:400 clamp(34px,7vw,56px)/1.1 "Black Han Sans"}
+.panel p{margin:0 0 20px;font-size:19px}
+.panel .big{width:min(180px,40vw);margin:0 auto 8px}
+.win h2{color:var(--cone)}
+.lose h2{color:var(--mat)}
+.opt{margin:0 0 18px;text-align:left}
+.opt label{display:block;font-weight:700;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 56px;background:#eef2fb;color:var(--ink);font:400 22px "Black Han Sans"}
+.seg button[aria-pressed=true]{background:var(--mat);color:#fff}
+.row2{display:flex;gap:8px;align-items:center;margin-top:8px}
+.row2 input{width:110px;min-height:48px;border:2px solid #d5dcec;border-radius:14px;font:400 22px "Black Han Sans";text-align:center;color:var(--ink);background:#fff}
+.row2 input:focus{outline:3px solid var(--mat);border-color:var(--mat)}
+.row2 span{font-size:16px;color:#5b6680}
+.err{color:#c8282e;font-weight:700;min-height:1.4em;margin:-6px 0 10px;text-align:left}
+.tog{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-weight:700;text-align:left;cursor:pointer}
+.tog input{width:24px;height:24px;accent-color:var(--mat)}
+.btn:disabled{opacity:.5}
+.cup.moving{z-index:3}
+.note{font-size:14px;color:#5b6680;margin-top:14px}
+.teams{display:none;gap:10px;justify-content:center;margin:8px 0 0;flex-wrap:wrap}
+.teamOn .teams{display:flex}
+.teamOn .tries{display:none}
+.team{position:relative;display:flex;flex-direction:column;background:#fff;border-radius:18px;box-shadow:0 4px 0 rgba(0,0,0,.22);flex:1 1 0;max-width:230px;overflow:hidden;color:var(--ink)}
+.teams{flex-wrap:nowrap}
+.team .hd{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px 0}
+.team .key{font:400 14px/20px "Black Han Sans";background:var(--ink);color:#fff;border-radius:6px;padding:0 6px;flex:none}
+.team .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.team .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .pt{font:400 40px/1.1 "Black Han Sans";text-align:center}
+.team .pm{display:flex}
+.team .pm button{flex:1;border-radius:0;min-height:50px;font:900 34px/1 Arial,"Helvetica Neue",sans-serif}
+.team .minus{background:#eef2fb;color:#5b6680}
+.team .plus{background:var(--tc);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.team .pm button:active{filter:brightness(.88)}
+.team.lead{box-shadow:0 0 0 4px #ffd23f,0 4px 0 rgba(0,0,0,.22)}
+.team .crown{position:absolute;top:4px;left:8px;font:400 12px "Black Han Sans";color:#c99a00;display:none}
+.team.lead .crown{display:block}
+.team.pop{animation:pop .45s}
+@keyframes pop{40%{transform:scale(1.08)}}
+.team button:disabled{opacity:.45}
+@media(max-width:600px){.teams{gap:6px}.team{border-radius:14px}.team .hd{padding:16px 3px 0}.team .key{display:none}.team .dot{position:absolute;top:5px;right:6px;width:10px;height:10px}.team .nm{font-size:12px}.team .pt{font-size:28px}.team .pm{flex-direction:column}.team .pm button{min-height:40px;font-size:24px}.team .plus{order:-1}.team .crown{left:6px;top:3px;font-size:11px}}
+.names{display:grid;gap:8px}
+.names div{display:flex;align-items:center;gap:10px}
+.names i{width:20px;height:20px;border-radius:50%;flex:none}
+.names input{flex:1;min-height:46px;border:2px solid #d5dcec;border-radius:14px;padding:0 12px;font:700 18px "Gowun Dodum",sans-serif;color:var(--ink)}
+.names input:focus{outline:3px solid var(--mat);border-color:var(--mat)}
+
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <h1>행운의 <span>콘</span> 찾기</h1>
+  <div style="display:flex;gap:8px;align-items:center">
+   <div class="score" id="pill">찾은 친구<b id="wins">0</b></div>
+   <button class="icon" id="setBtn" aria-label="설정">설정</button>
+   <button class="icon" id="fsBtn" aria-label="전체 화면">전체화면</button>
+  </div>
+ </header>
+ <div class="msg" id="msg">컵 하나를 골라 보세요!</div>
+ <div class="tries" id="tries"></div>
+ <div class="teams" id="teams"></div>
+ <div class="board" id="board"></div>
+ <div class="bar">
+  <button class="btn ghost" id="nextBtn">다음 친구 · 다시 숨기기</button>
+ </div>
+</div>
+
+<div class="ov" id="setup">
+ <div class="panel">
+  <h2>행운의 콘 찾기</h2>
+  <p id="setIntro">바닥에서 콘을 찾은 친구만 도전할 수 있어요!</p>
+  <div class="opt"><label>진행 방식</label><div class="seg" id="segMode"></div></div>
+  <div id="teamBox">
+   <div class="opt"><label>팀 수</label><div class="seg" id="segTeams"></div></div>
+   <div class="opt"><label>팀 이름</label><div class="names" id="teamNames"></div></div>
+   <p class="note" style="margin:-6px 0 14px;font-size:14px;text-align:left;line-height:1.5">키보드 숫자 키 <b>1~5</b> = 그 팀 +1점 · <b>Backspace</b> 또는 <b>0</b> = 마지막 점수 취소 · <b>Enter</b> = 정답 공개 / 다음 라운드</p>
+   <label class="tog"><input type="checkbox" id="autoIn"> 라운드마다 난이도 자동으로 올리기</label>
+   <div class="row2" id="upRow" style="margin:-2px 0 16px 34px"><input id="upIn" type="number" inputmode="numeric" min="1" max="20"><span>라운드마다 한 단계씩 올라가요. 팀당 주자 수로 맞추면 한 바퀴마다 올라가요.</span></div>
+  </div>
+  <div class="opt"><label for="cupsIn">컵 개수</label><div class="seg" id="segCups"></div>
+   <div class="row2"><input id="cupsIn" type="number" inputmode="numeric" min="2" max="30"><span>개 직접 입력 (2~30)</span></div></div>
+  <div class="opt"><label for="colsIn">컵 배치 · 한 줄에 놓을 컵 수</label><div class="seg" id="segCols"></div>
+   <div class="row2"><input id="colsIn" type="number" inputmode="numeric" min="0" max="30"><span>개씩 한 줄 직접 입력 (0은 자동)</span></div></div>
+  <div class="opt" id="triesBox"><label for="triesIn">고를 수 있는 기회</label><div class="seg" id="segTries"></div>
+   <div class="row2"><input id="triesIn" type="number" inputmode="numeric" min="1" max="29"><span>번 직접 입력</span></div></div>
+  <label class="tog"><input type="checkbox" id="mixIn"> 컵 섞는 모션 보여주기</label>
+  <div class="opt" id="lvBox"><label>섞기 난이도</label><div class="seg" id="segLv"></div>
+   <p class="note" id="lvNote" style="margin:6px 0 0;font-size:14px;text-align:left"></p></div>
+  <label class="tog"><input type="checkbox" id="peekIn"> 섞기 전에 콘 위치 살짝 보여주기</label>
+  <p class="note" style="margin:-4px 0 10px 34px;font-size:14px;text-align:left;line-height:1.4">켜면 컵이 모두 같은 색이 되고 번호가 사라져요. 섞이는 컵을 눈으로 끝까지 따라가야 찾을 수 있어요.</p>
+  <div class="err" id="err"></div>
+  <button class="btn" id="startBtn" style="width:100%">시작하기</button>
+  <div class="note" id="setNote">콘 위치는 매번 무작위로 숨겨져요. 찾은 친구 수는 '다시 세기'를 누르기 전까지 유지돼요.</div>
+  <button class="icon" id="resetBtn" style="margin-top:10px;background:#eef2fb;color:#5b6680">찾은 친구 수 다시 세기</button>
+ </div>
+</div>
+
+<div class="ov" id="result">
+ <div class="panel" id="resPanel">
+  <div class="big" id="resArt"></div>
+  <h2 id="resTitle"></h2>
+  <p id="resText"></p>
+  <button class="btn" id="resNext" style="width:100%">다음 친구</button>
+ </div>
+</div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+{
+const COLORS=['#e63946','#ff9f1c','#ffd23f','#2ec4b6','#3a86ff','#8338ec','#06d6a0','#ff5d8f','#4cc9f0','#f15bb5','#90be6d','#577590'];
+const CONE=`<svg viewBox="0 0 100 110"><path d="M50 4 L74 92 H26 Z" fill="#ff7a1a"/><path d="M41 37 H59 L63.5 53 H36.5 Z M33 64 H67 L71 79 H29 Z" fill="#fff"/><rect x="10" y="90" width="80" height="14" rx="5" fill="#e35d00"/></svg>`;
+const cupSvg=c=>`<svg viewBox="0 0 100 100"><path d="M22 8 H78 L92 92 H8 Z" fill="${c}"/><path d="M22 8 H78 L80 20 H20 Z" fill="rgba(0,0,0,.15)"/><path d="M28 24 L22 84" stroke="rgba(255,255,255,.4)" stroke-width="6" stroke-linecap="round"/><rect x="4" y="86" width="92" height="10" rx="5" fill="${c}" stroke="rgba(0,0,0,.18)" stroke-width="3"/></svg>`;
+const $=id=>document.getElementById(id);
+const hot=window.claude?.hot;
+let S={cups:6,tries:1,wins:0,mix:true,peek:false,level:2,mode:'solo',cols:4,teamN:4,names:['빨강팀','노랑팀','초록팀','파랑팀','보라팀'],scores:[0,0,0,0,0],round:1,auto:true,upEvery:4};
+const TC=['#e63946','#f4b400','#06d6a0','#3a86ff','#8338ec'];
+let modePick='solo',teamPick=4;
+const isTeam=()=>S.mode==='team';
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LV={1:{name:'쉬움',swaps:5,D:650,note:'천천히 5번 섞어요'},2:{name:'보통',swaps:8,D:420,note:'보통 속도로 8번 섞어요'},3:{name:'어려움',swaps:14,D:260,note:'빠르게 14번 섞어요'},4:{name:'최강',swaps:22,D:170,note:'아주 빠르게 22번 섞어요'}};
+let lvPick=2;
+function drawLv(){$('segLv').innerHTML=Object.keys(LV).map(k=>`<button type="button" data-lv="${k}" aria-pressed="${+k===lvPick}">${LV[k].name}</button>`).join('');$('lvNote').textContent=LV[lvPick].note+(S.cups>8||+$('cupsIn').value>8?' (컵이 9개 이상이면 3번 더)':'');$('lvBox').style.opacity=$('mixIn').checked?1:.4}
+let G={order:[],cone:0,left:1,opened:[],done:false,busy:false};
+
+function save(){try{localStorage.setItem('luckyCone',JSON.stringify(S))}catch(e){}}
+function load(d){
+ if(d&&d.S)S={...S,...d.S};
+ else{try{const x=JSON.parse(localStorage.getItem('luckyCone')||'null');if(x)S={...S,...x}}catch(e){}}
+}
+
+let ac;
+function beep(f,d,t='sine',v=.15,at=0){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+at;o.start(s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.stop(s+d)}catch(e){}}
+const sWin=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.3,'triangle',.2,i*.12));
+const sMiss=()=>{beep(330,.25,'square',.08);beep(247,.35,'square',.08,.18)};
+const sTap=()=>beep(700,.08,'sine',.12);
+const sSwish=()=>beep(380+Math.random()*200,.12,'triangle',.07);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+function seg(el,vals,inp){
+ const cur=+$(inp).value;
+ el.innerHTML=vals.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cur===v}">${v===0?'자동':v}</button>`).join('');
+ el.onclick=e=>{const b=e.target.closest('button');if(!b)return;$(inp).value=b.dataset.v;sync();sTap()};
+}
+function sync(){seg($('segCups'),[3,4,6,8,10,12],'cupsIn');seg($('segCols'),[0,3,4,5,6],'colsIn');seg($('segTries'),[1,2,3],'triesIn');drawLv();drawSetTeam();$('err').textContent=''}
+function drawSetTeam(){
+ const t=modePick==='team';
+ $('segMode').innerHTML=[['solo','개인 도전'],['team','팀 대항']].map(([m,n])=>`<button type="button" data-m="${m}" aria-pressed="${m===modePick}">${n}</button>`).join('');
+ $('teamBox').style.display=t?'':'none';$('triesBox').style.display=t?'none':'';
+ $('segTeams').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-pressed="${n===teamPick}">${n}</button>`).join('');
+ const cur=[...$('teamNames').querySelectorAll('input')].map(x=>x.value);
+ $('teamNames').innerHTML=Array.from({length:teamPick},(_,i)=>`<div><i style="background:${TC[i]}"></i><input maxlength="8" value="${esc(cur[i]??S.names[i])}" aria-label="${i+1}번째 팀 이름"></div>`).join('');
+ $('upRow').style.opacity=$('autoIn').checked?1:.4;
+ $('setIntro').textContent=t?'화면을 다 같이 보고, 각 팀 주자가 자기 팀 바닥 컵에서 콘 자리를 골라요!':'바닥에서 콘을 찾은 친구만 도전할 수 있어요!';
+ $('setNote').textContent=t?'팀 점수와 라운드는 아래 버튼을 누르기 전까지 유지돼요. 설정을 바꿔도 점수는 그대로예요.':'콘 위치는 매번 무작위로 숨겨져요. 찾은 친구 수는 \'다시 세기\'를 누르기 전까지 유지돼요.';
+ $('resetBtn').textContent=t?'팀 점수·라운드 처음부터':'찾은 친구 수 다시 세기';
+}
+function layout(){
+ const n=S.cups,b=$('board'),w=b.clientWidth,h=(b.clientHeight||324)-24;
+ let best={cols:n,size:0};
+ const fit=cols=>{const rows=Math.ceil(n/cols);return Math.min((w-(cols-1)*20)/cols,(h-(rows-1)*20)/rows/1.08,260)};
+ if(S.cols>0){const c=Math.min(S.cols,n);best={cols:c,size:fit(c)}}
+ else for(let cols=1;cols<=n;cols++){const rows=Math.ceil(n/cols);const size=Math.min((w-(cols-1)*20)/cols,(h-(rows-1)*20)/rows/1.08,260);if(size>best.size)best={cols,size}}
+ b.style.setProperty('--cols',best.cols);b.style.setProperty('--size',Math.floor(best.size)+'px');
+}
+async function hide(){
+ G={order:Array.from({length:S.cups},(_,i)=>i),cone:Math.floor(Math.random()*S.cups),left:S.tries,opened:[],done:false,busy:false};
+ render();snap();
+ if(S.mix)await shuffle();
+}
+async function shuffle(){
+ G.busy=true;render();
+ const n=S.cups;
+ if(S.peek){
+  const slot=G.order.indexOf(G.cone);G.peek=true;G.opened=[slot];render();
+  await wait(1400);G.opened=[];render();await wait(450);G.peek=false;
+ }
+ const L=LV[S.level]||LV[2],swaps=L.swaps+(n>8?3:0),D=L.D;
+ for(let k=0;k<swaps;k++){
+  const a=Math.floor(Math.random()*n);let b=Math.floor(Math.random()*(n-1));if(b>=a)b++;
+  const ea=$('board').children[a],eb=$('board').children[b];
+  const ra=ea.getBoundingClientRect(),rb=eb.getBoundingClientRect(),dx=rb.left-ra.left,dy=rb.top-ra.top;
+  ea.classList.add('moving');sSwish();
+  const o={duration:D,easing:'ease-in-out',fill:'forwards'};
+  const A=ea.animate([{transform:'none'},{transform:`translate(${dx/2}px,${dy/2-50}px) scale(1.08)`},{transform:`translate(${dx}px,${dy}px)`}],o);
+  const B=eb.animate([{transform:'none'},{transform:`translate(${-dx/2}px,${-dy/2+30}px) scale(.94)`},{transform:`translate(${-dx}px,${-dy}px)`}],o);
+  await Promise.all([A.finished,B.finished]).catch(()=>{});
+  [G.order[a],G.order[b]]=[G.order[b],G.order[a]];
+  render();
+ }
+ G.busy=false;render();snap();
+}
+function renderTeams(){
+ const T=$('teams');if(!isTeam()){T.innerHTML='';return}
+ const sc=S.scores.slice(0,S.teamN),mx=Math.max(...sc);
+ T.innerHTML=sc.map((v,i)=>`<div class="team${mx>0&&v===mx?' lead':''}" data-t="${i}" style="--tc:${TC[i]}"><span class="crown">1등</span>
+  <div class="hd"><span class="key">${i+1}</span><i class="dot" style="background:${TC[i]}"></i><span class="nm">${esc(S.names[i])}</span></div>
+  <b class="pt">${v}</b>
+  <div class="pm"><button class="minus" data-t="${i}" aria-label="${esc(S.names[i])} 1점 빼기" ${G.busy||v<=0?'disabled':''}>−</button><button class="plus" data-t="${i}" aria-label="${esc(S.names[i])} 1점 더하기" ${G.busy?'disabled':''}>+</button></div></div>`).join('');
+}
+function render(){
+ document.body.classList.toggle('teamOn',isTeam());
+ if(isTeam())$('pill').innerHTML=`라운드<b>${S.round}</b> · ${(LV[S.level]||LV[2]).name}`;
+ else $('pill').innerHTML=`찾은 친구<b id="wins">${S.wins}</b>`;
+ $('board').innerHTML=G.order.map((id,i)=>{
+  const o=G.opened.includes(i),w=o&&id===G.cone;
+  return `<button class="cup${o?' open':''}${w?' win':''}" data-i="${i}" aria-label="${S.peek?(i+1)+'번째 자리 컵':(id+1)+'번 컵'}" ${(isTeam()?G.done:o||G.done)||G.busy?'disabled':''}>
+   <div class="shadow"></div><div class="cone">${CONE}</div><div class="empty">꽝</div>
+   <div class="shell">${cupSvg(S.peek?'#e63946':COLORS[id%COLORS.length])}${S.peek?'':`<div class="num">${id+1}</div>`}</div></button>`}).join('');
+ $('tries').innerHTML=Array.from({length:S.tries},(_,i)=>`<i class="${i<S.tries-G.left?'used':''}"></i>`).join('');
+ $('msg').textContent=G.busy?(G.lvMsg||(G.peek?'콘은 여기! 잘 보세요':'컵을 섞는 중…')):isTeam()?(G.done?'콘은 여기! 맞힌 팀을 눌러 점수를 주세요':'주자 출발! 콘이 있는 자리의 컵을 들어요'):G.done?'':(G.left<S.tries?`한 번 더! 기회가 ${G.left}번 남았어요`:'컵 하나를 골라 보세요!');
+ const nb=$('nextBtn');nb.disabled=G.busy;
+ if(isTeam()){nb.textContent=G.done?'다음 라운드':'정답 공개';nb.className=G.done?'btn ghost':'btn'}
+ else{nb.textContent='다음 친구 · 다시 숨기기';nb.className='btn ghost'}
+ renderTeams();
+ layout();
+}
+function reveal(){
+ if(G.done||G.busy)return;
+ G.done=true;G.opened=[G.order.indexOf(G.cone)];render();sWin();snap();
+}
+async function nextRound(){
+ if(G.busy)return;
+ S.round++;let up=false;
+ if(S.auto&&S.level<4&&(S.round-1)%S.upEvery===0){S.level++;up=true}
+ save();
+ if(up){G.busy=true;G.lvMsg=`난이도 UP! 이제 ${LV[S.level].name}`;render();[440,660,880].forEach((f,i)=>beep(f,.18,'triangle',.18,i*.1));await wait(1600);G.lvMsg='';G.busy=false}
+ hide();
+}
+const hist=[];
+function point(t,d,undo){
+ if(t>=S.teamN)return;
+ if(d<0&&S.scores[t]<=0)return;
+ if(d>0)hist.push(t);else if(!undo){const k=hist.lastIndexOf(t);if(k>=0)hist.splice(k,1)}
+ S.scores[t]=Math.max(0,S.scores[t]+d);save();renderTeams();
+ if(d>0){const el=$('teams').querySelector(`.team[data-t="${t}"]`);el?.classList.add('pop');sTap();beep(880,.15,'triangle',.15,.06)}
+ snap();
+}
+function pick(i){
+ if(isTeam()){reveal();return}
+ if(G.done||G.busy||G.opened.includes(i))return;
+ G.opened.push(i);G.left--;
+ const hit=G.order[i]===G.cone;
+ if(hit){G.done=true;S.wins++;save();}
+ else if(G.left<=0){G.done=true;}
+ render();
+ if(hit){sWin();setTimeout(()=>{confetti();showRes(true)},650)}
+ else{sMiss();if(G.done)setTimeout(()=>{G.opened.push(G.order.indexOf(G.cone));render();setTimeout(()=>showRes(false),900)},700)}
+ snap();
+}
+function showRes(win){
+ $('resPanel').className='panel '+(win?'win':'lose');
+ $('resArt').innerHTML=win?CONE:cupSvg('#9aa6c2');
+ $('resTitle').textContent=win?'찾았다! 행운의 콘':'아쉬워요!';
+ $('resText').textContent=S.peek?(win?'끝까지 눈으로 따라가서 콘을 찾았어요. 축하해요!':'섞는 사이에 콘이 든 컵을 놓쳤어요. 다음에 또 도전해요!'):(win?`${G.cone+1}번 컵 안에 콘이 숨어 있었어요. 축하해요!`:`콘은 ${G.cone+1}번 컵에 숨어 있었어요. 다음에 또 도전해요!`);
+ $('result').classList.add('show');
+}
+function confetti(){
+ const c=$('confetti');c.innerHTML=Array.from({length:70},()=>`<i style="left:${Math.random()*100}%;background:${COLORS[Math.floor(Math.random()*COLORS.length)]};animation-duration:${1.6+Math.random()*1.6}s;animation-delay:${Math.random()*.4}s"></i>`).join('');
+ setTimeout(()=>c.innerHTML='',3600);
+}
+function snap(){hot?.snapshot(()=>({S,G}))}
+
+$('board').addEventListener('click',e=>{const b=e.target.closest('.cup');if(b&&!b.disabled)pick(+b.dataset.i)});
+$('nextBtn').onclick=()=>{sTap();if(!isTeam())hide();else if(G.done)nextRound();else reveal()};
+$('teams').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;point(+b.dataset.t,b.classList.contains('minus')?-1:1)};
+$('segMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;modePick=b.dataset.m;if(modePick==='team'){$('peekIn').checked=true;$('mixIn').checked=true;$('triesIn').value=1}sTap();sync()};
+$('segTeams').onclick=e=>{const b=e.target.closest('button');if(!b)return;teamPick=+b.dataset.n;sTap();drawSetTeam()};
+$('autoIn').onchange=()=>drawSetTeam();
+document.addEventListener('keydown',e=>{
+ if(!isTeam()||e.metaKey||e.ctrlKey||e.altKey)return;
+ if($('setup').classList.contains('show')||(e.target.closest&&e.target.closest('input')))return;
+ const k=e.key;
+ if(/^[1-5]$/.test(k)){e.preventDefault();if(!G.busy&&+k<=S.teamN)point(+k-1,1)}
+ else if(k==='Backspace'||k==='0'){e.preventDefault();if(!G.busy&&hist.length){const t=hist.pop();point(t,-1,true)}}
+ else if(k==='Enter'||k===' '){e.preventDefault();if(!$('nextBtn').disabled)$('nextBtn').click()}
+});
+$('resNext').onclick=()=>{$('result').classList.remove('show');hide()};
+$('setBtn').onclick=()=>{if(!G.busy)openSetup()};
+$('startBtn').onclick=()=>{
+ const team=modePick==='team',c=Math.round(+$('cupsIn').value),t=team?1:Math.round(+$('triesIn').value),up=Math.round(+$('upIn').value);
+ if(!(c>=2&&c<=30)){$('err').textContent='컵 개수는 2개에서 30개 사이로 입력해 주세요.';return}
+ const cl=$('colsIn').value===''?0:Math.round(+$('colsIn').value);
+ if(!(cl>=0&&cl<=30)){$('err').textContent='한 줄 컵 수는 0(자동)에서 30 사이로 입력해 주세요.';return}
+ if(!(t>=1&&t<c)){$('err').textContent=`기회는 1번에서 ${c-1}번 사이로 입력해 주세요.`;return}
+ if(team&&$('autoIn').checked&&!(up>=1&&up<=20)){$('err').textContent='난이도는 1라운드에서 20라운드마다 올릴 수 있어요.';return}
+ if(team){[...$('teamNames').querySelectorAll('input')].forEach((x,i)=>S.names[i]=x.value.trim()||`${i+1}팀`);S.teamN=teamPick;S.auto=$('autoIn').checked;if(up>=1)S.upEvery=up}
+ S.mode=modePick;S.cols=cl;S.cups=c;S.tries=t;S.mix=$('mixIn').checked;S.peek=$('peekIn').checked;S.level=lvPick;save();
+ $('setup').classList.remove('show');sTap();hide()};
+$('cupsIn').oninput=$('triesIn').oninput=$('colsIn').oninput=()=>sync();
+$('peekIn').onchange=()=>{if($('peekIn').checked)$('mixIn').checked=true;drawLv()};
+$('mixIn').onchange=()=>{if(!$('mixIn').checked)$('peekIn').checked=false;drawLv()};
+$('segLv').onclick=e=>{const b=e.target.closest('button');if(!b)return;lvPick=+b.dataset.lv;sTap();drawLv()};
+$('resetBtn').onclick=()=>{if(modePick==='team'){S.scores=[0,0,0,0,0];S.round=1;save();render();$('resetBtn').textContent='점수 0점, 1라운드로 돌렸어요'}else{S.wins=0;save();render();$('resetBtn').textContent='0명으로 다시 셌어요'}};
+$('fsBtn').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('fsBtn').textContent='지원 안 됨'}};
+function openSetup(){$('cupsIn').value=S.cups;$('colsIn').value=S.cols;$('triesIn').value=S.tries;$('mixIn').checked=S.mix;$('peekIn').checked=S.peek;lvPick=S.level||2;modePick=S.mode;teamPick=S.teamN;$('autoIn').checked=S.auto;$('upIn').value=S.upEvery;$('teamNames').innerHTML='';sync();$('setup').classList.add('show')}
+new ResizeObserver(layout).observe($('board'));
+try{if(window.parent!==window&&window.parent.HorimNative)$('fsBtn').style.display='none'}catch(e){}
+
+function start(d){
+ load(d);
+ if(d&&d.G&&d.G.order&&d.G.order.length===S.cups){G={...d.G,busy:false};render()}else{G={order:Array.from({length:S.cups},(_,i)=>i),cone:Math.floor(Math.random()*S.cups),left:S.tries,opened:[],done:false,busy:false};render();openSetup()}
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>

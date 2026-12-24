@@ -24,16 +24,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-of
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.go{background:var(--hot);color:#1b1b1b;border-color:var(--hot)}
 button:disabled{opacity:.35;cursor:default}
-.tabs{display:grid;grid-template-columns:repeat(5,auto);gap:6px}
+.tabs{display:grid;grid-template-columns:repeat(6,auto);gap:6px}
 .tabs button{font-size:17px;white-space:nowrap;padding:6px 12px}
-@media (max-width:1400px){.tabs button{font-size:16px;padding:6px 10px}header .mini{padding:3px 8px;font-size:14px}h1{font-size:clamp(20px,2.2vw,26px)}}
+@media (max-width:1400px){.tabs button{font-size:15px;padding:6px 8px}header .mini{padding:3px 8px;font-size:14px}h1{font-size:clamp(20px,2.2vw,26px)}}
 #fold{display:none}
 #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#f3f5f7;color:#101418;font-weight:700;font-size:17px;padding:12px 20px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.5);z-index:9;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
 #toast.show{opacity:1}
 .mini{min-height:36px;padding:3px 11px;font-size:15px}
 .view{flex:1;display:none;flex-direction:column;min-height:0;padding:0 max(2.5vw,12px) 12px;gap:10px}
 .view.show{display:flex}
-#cupF{flex:1;width:100%;border:0;border-radius:14px;background:#16211f}
+#cupF,#coneF{flex:1;width:100%;border:0;border-radius:14px;background:#16211f}
+#coneF{background:#1d4fb8}
 .bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
 .grp{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .grp[hidden]{display:none}
@@ -106,7 +107,7 @@ body.libm #fold{display:none!important}
   body{height:auto;min-height:100dvh;overflow-y:auto}
   .view{flex:none}
   .stage{flex:none;height:calc(100dvh - 76px);min-height:300px}
-  #cupF{flex:none;height:calc(100dvh - 24px);min-height:300px}
+  #cupF,#coneF{flex:none;height:calc(100dvh - 24px);min-height:300px}
   .lnwrap{flex:none;height:calc(100dvh - 76px);min-height:300px;flex-direction:column}
   .board{width:auto;max-height:40%}
   .sig svg{height:min(42dvh,62vw)}
@@ -127,7 +128,7 @@ body.libm #fold{display:none!important}
   body.folded{height:100dvh;overflow:hidden}
   body.folded .view{flex:1}
   body.folded .view .bar>:not(.ctl):not(.clock){display:none}
-  body.folded .stage,body.folded .lnwrap,body.folded #cupF{flex:1;height:auto;min-height:0}
+  body.folded .stage,body.folded .lnwrap,body.folded #cupF,body.folded #coneF{flex:1;height:auto;min-height:0}
   body.folded header h1,body.folded header .tabs,body.folded #snd,body.folded #vc,body.folded #fs{display:none}
 }
 @media(prefers-reduced-motion:reduce){.dots i{animation:none}.stage .prog{transition:none}}
@@ -253,6 +254,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 </section>
 
 <section class="view" id="v-cup"><iframe id="cupF" title="기억력 컵 쌓기" allow="fullscreen"></iframe></section>
+<section class="view" id="v-cone"><iframe id="coneF" title="행운의 콘 찾기" allow="fullscreen"></iframe></section>
 <section class="view" id="v-lines">
   <div class="bar">
     <div class="grp"><span>줄</span><button class="mini" data-ln="-1" aria-label="줄 하나 빼기">−</button><input type="number" class="numin" id="lnN" min="2" max="6" step="1" inputmode="numeric" aria-label="줄 수 직접 쓰기"><button class="mini" data-ln="1" aria-label="줄 하나 더하기">+</button></div>
@@ -316,15 +318,16 @@ function numIn(sel,{get,set,min,max,step=1,unit='',redraw}){const box=$(sel);let
   r.get=get;box.append(r.inp,r.u);if(document.activeElement!==r.inp)r.inp.value=get()}
 function refreshNums(){for(const r of NUMS)if(document.activeElement!==r.inp)r.inp.value=r.get()}
 /* 탭 */
-const MODES=[['lib','수업 자료'],['step','방향 스텝'],['color','색깔 달리기'],['lines','T자 달리기'],['cup','기억력 컵 쌓기']];
+const MODES=[['lib','수업 자료'],['step','방향 스텝'],['color','색깔 달리기'],['lines','T자 달리기'],['cup','기억력 컵 쌓기'],['cone','행운의 콘 찾기']];
 const HELP={lib:'수업 프로그램을 찾고(필터) 즐겨찾기 · 내 수업안에 담아요 · 카드를 누르면 진행 방법이 나와요',step:'겨루기 자세로 서서 화살표 방향으로 한 번 스텝하고 바로 자세로 돌아와요 · <kbd>↑</kbd> 빠르게 <kbd>↓</kbd> 느리게 · 음악을 켜면 <kbd>↑↓</kbd> BPM, <kbd>T</kbd> 박자 탭',
   color:'줄 맨 앞사람이 신호를 보고 그 색 콘을 터치하고 돌아와 교대해요 · 여러 색이면 번호 순서대로 · 출제 방식 하나 · 섞으려면 <b>랜덤</b>',
-  cup:'점보 스택스 컵 색 순서를 보고 외워 맞히는 2팀 게임 · 이 탭 안에서 그대로 진행해요',
+  cup:'점보 스택스 컵 색 순서를 보고 외워 맞히는 팀 게임 · 팀 옆 +1 · −1 버튼이나 숫자 키 1~8로 점수를 줘요',
+  cone:'바닥 컵 속 콘을 찾고 화면 컵에서 한 번 더 찾는 게임 · 팀 대항은 + · − 버튼이나 숫자 키 1~5로 점수, Enter로 정답 공개',
   lines:'<b>개인 순위</b>: 한 사람씩 시간 순위 · 기록 칸에 이름을 쓸 수 있어요 · 키보드 <kbd>1</kbd>~<kbd>6</kbd> = 그 줄 도착 · <kbd>Shift</kbd>+숫자 = 그 줄 한 칸 취소 · <kbd>P</kbd> = 일시정지/계속'};
-function setMode(m){if(!MODES.some(x=>x[0]===m))m='step';ST.mode=m;document.body.classList.toggle('libm',m==='lib');document.body.classList.toggle('folded',m!=='lib'&&folded);if(m==='cup'&&!$('#cupF').src)$('#cupF').src='cup/';save();stopAll();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('show',v.id==='v-'+m));
+function setMode(m){if(!MODES.some(x=>x[0]===m))m='step';ST.mode=m;document.body.classList.toggle('libm',m==='lib');document.body.classList.toggle('folded',m!=='lib'&&folded);if(m==='cup'&&!$('#cupF').src)$('#cupF').src='cup/';if(m==='cone'&&!$('#coneF').src)$('#coneF').src='cone/';save();stopAll();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('show',v.id==='v-'+m));
   $('#tabs').innerHTML=MODES.map(([k,t])=>`<button class="${k===m?'on':''}" data-m="${k}">${t}</button>`).join('');
   $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
-  $('#foot').innerHTML=HELP[m]+(m==='cup'||m==='lib'?'':m==='lines'?' · <kbd>Space</kbd> 출발/일시정지':' · <kbd>Space</kbd> 시작/멈춤');if(m==='lines')drawLanes()}
+  $('#foot').innerHTML=HELP[m]+(m==='cup'||m==='cone'||m==='lib'?'':m==='lines'?' · <kbd>Space</kbd> 출발/일시정지':' · <kbd>Space</kbd> 시작/멈춤');if(m==='lines')drawLanes()}
 function topBtns(){$('#snd').textContent=ST.sound?'소리 켬':'소리 끔';$('#snd').classList.toggle('on',ST.sound);$('#vc').textContent=ST.voice?'목소리 켬':'목소리 끔';$('#vc').classList.toggle('on',ST.voice)}
 $('#snd').onclick=()=>{ST.sound=!ST.sound;save();topBtns();beep()};
 $('#vc').onclick=()=>{ST.voice=!ST.voice;save();topBtns();say('목소리 켰어요')};
@@ -667,7 +670,7 @@ $('#pop').onclick=()=>{if(L.counting){L.cdPaused?unpause():pause();return}$('#po
 addEventListener('resize',()=>{if(ST.mode==='lines')drawLanes()});
 
 /* 키보드 */
-document.addEventListener('keydown',e=>{if(ST.mode==='lib'){if(e.key==='Escape')closeDet();return}if(ST.mode==='cup'){if(e.target.tagName!=='INPUT'&&!e.metaKey&&!e.ctrlKey){try{$('#cupF').contentDocument.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true}))}catch(x){}}return}if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey)return;
+document.addEventListener('keydown',e=>{if(ST.mode==='lib'){if(e.key==='Escape')closeDet();return}if(ST.mode==='cup'||ST.mode==='cone'){if(e.target.tagName!=='INPUT'&&!e.metaKey&&!e.ctrlKey){try{$(ST.mode==='cup'?'#cupF':'#coneF').contentDocument.dispatchEvent(new KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true}))}catch(x){}}return}if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(ST.mode==='lines'){const m=/^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if(m){e.preventDefault();if(e.repeat)return;const i=+m[1]-1;if(e.shiftKey)undo(i);else tap(i);return}
     if(e.code==='KeyP'){e.preventDefault();if(!e.repeat)togglePause();return}}
@@ -686,7 +689,7 @@ LB.plan={title:'',items:[],...(LB.plan||{})};
 const lsave=()=>{try{localStorage.setItem(LK,JSON.stringify(LB))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LF={seg:'all',q:'',age:'',cat:'',group:'',space:'',tool:'',open:false};
-const TOOLNAME={step:'방향 스텝',color:'색깔 달리기',lines:'T자 달리기',cup:'기억력 컵 쌓기'};
+const TOOLNAME={step:'방향 스텝',color:'색깔 달리기',lines:'T자 달리기',cup:'기억력 컵 쌓기',cone:'행운의 콘 찾기'};
 const ALLTOOLS=[...new Set(CARDS.flatMap(c=>c.tools))].sort((a,b)=>a.localeCompare(b,'ko'));
 function cardHTML(c,rank){const f=LB.fav.includes(c.id);return `<button class="card" data-c="${c.id}">${rank?`<span class="rank">${rank}</span>`:''}<b>${esc(c.title)}</b><span class="m">${esc(c.cat)} · ${c.ages.join('·')} · ${esc(c.group)} · ${c.min}분</span><span class="g">${esc(c.goal)}</span><span>${c.tool?`<span class="tg app">▶ ${TOOLNAME[c.tool]}</span>`:''}${c.tools.slice(0,3).map(t=>`<span class="tg">${esc(t)}</span>`).join('')}</span></button><span hidden></span>`.replace('</button><span hidden></span>',`<span class="hrt${f?' on':''}" role="button" tabindex="0" aria-label="즐겨찾기" data-h="${c.id}">${f?'♥':'♡'}</span></button>`)}
 function todayPicks(){const d=new Date(),seed=d.getFullYear()*1000+Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);let x=seed;const r=()=>(x=(x*9301+49297)%233280)/233280;const pool=[...CARDS];const out=[];while(out.length<3&&pool.length)out.push(pool.splice(Math.floor(r()*pool.length),1)[0]);return out}

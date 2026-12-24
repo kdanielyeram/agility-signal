@@ -1,7 +1,7 @@
 {
   "name": "Horim TKD CLASS Tools",
   "short_name": "Horim TKD",
-  "description": "방향 스텝·색깔 달리기·T자 달리기·기억력 컵 쌓기 — 호림태권도 수업용 앱",
+  "description": "방향 스텝·색깔 달리기·T자 달리기·기억력 컵 쌓기·행운의 콘 찾기 — 호림태권도 수업용 앱",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
